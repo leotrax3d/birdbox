@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>birdbox — flash it from your browser</title>
+<meta name="description" content="A presence-triggered birdsong box on an ESP32. Plug it in, press install, done — no toolchain, no libraries.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f5f7f0; --panel:#ffffff; --panel2:#ecefe4; --line:#dbe0d0;
+  --ink:#181d15; --ink2:#3c4636; --dim:#66714f;
+  --accent:#3f7d16; --accent-ink:#ffffff; --accent-soft:#e4f0d4;
+  --blue:#2b6f96; --warn:#9a6100;
+  --shadow:0 1px 2px rgba(24,29,21,.06), 0 8px 24px -12px rgba(24,29,21,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e110c; --panel:#171b13; --panel2:#1f2419; --line:#2e3626;
+    --ink:#e9eee1; --ink2:#c3cbb7; --dim:#8e9b7e;
+    --accent:#95cc5c; --accent-ink:#0d1108; --accent-soft:#20301355;
+    --blue:#7dbde0; --warn:#e0a33e;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e110c; --panel:#171b13; --panel2:#1f2419; --line:#2e3626;
+  --ink:#e9eee1; --ink2:#c3cbb7; --dim:#8e9b7e;
+  --accent:#95cc5c; --accent-ink:#0d1108; --accent-soft:#20301355;
+  --blue:#7dbde0; --warn:#e0a33e;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:900px;margin:0 auto;padding:0 22px}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;
+  line-height:1.1;letter-spacing:-.02em;text-wrap:balance;margin:0}
+code,kbd{font-family:"IBM Plex Mono",monospace;font-size:.88em}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--ink)}
+
+/* ---------- Kopf ---------- */
+header{padding:52px 0 0}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+h1{font-size:clamp(46px,9vw,86px);font-weight:800}
+h1 .b{color:var(--accent)}
+.lead{font-size:clamp(17px,2.2vw,20.5px);color:var(--ink2);max-width:34em;margin:18px 0 0}
+
+/* ---------- Installationsfeld ---------- */
+.install{
+  margin:34px 0 0;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:26px;box-shadow:var(--shadow);
+}
+.install h2{font-size:21px;font-weight:700;margin-bottom:4px}
+.install p{margin:6px 0 0;color:var(--ink2);font-size:15px;max-width:52ch}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;
+  padding:13px 22px;font:600 16px/1 "IBM Plex Sans",sans-serif;cursor:pointer;
+  text-decoration:none;transition:transform .12s ease,filter .12s ease;
+}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px);color:var(--accent-ink)}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+esp-web-install-button{--esp-tools-button-color:var(--accent);}
+.unsupported{
+  border-left:3px solid var(--warn);background:var(--panel2);color:var(--ink2);
+  padding:12px 15px;border-radius:0 10px 10px 0;font-size:14.5px;margin-top:4px;max-width:56ch;
+}
+.steps{display:grid;gap:10px;margin:20px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;
+  font-size:14.5px;color:var(--ink2)}
+.steps li::before{content:counter(s);flex:0 0 22px;height:22px;border-radius:50%;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--line);
+  font:600 12px/21px "IBM Plex Mono",monospace;text-align:center}
+
+/* ---------- Abschnitte ---------- */
+section{padding:56px 0 0}
+h2.sec{font-size:clamp(26px,4vw,34px);font-weight:700;margin-bottom:8px}
+.sub{color:var(--dim);font-size:15px;margin:0 0 22px}
+
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{font-size:17px;font-weight:700;margin-bottom:6px}
+.card p{margin:0;font-size:14.5px;color:var(--ink2)}
+
+figure{margin:0 0 26px}
+figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{font-size:13px;color:var(--dim);margin-top:9px}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:460px}
+th,td{text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11.5px/1.4 "IBM Plex Mono",monospace;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--dim)}
+tr:last-child td{border-bottom:none}
+td code{color:var(--ink)}
+td.n{color:var(--ink2)}
+
+.callout{border:1px solid var(--line);border-left:3px solid var(--accent);
+  background:var(--panel);border-radius:0 14px 14px 0;padding:16px 20px;
+  font-size:15px;color:var(--ink2);max-width:64ch}
+.callout b{color:var(--ink)}
+
+footer{margin-top:66px;padding:26px 0 44px;border-top:1px solid var(--line);
+  color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+footer a{color:var(--ink2)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">ESP32 · presence radar · no libraries</p>
+  <h1>bird<span class="b">box</span></h1>
+  <p class="lead">A box that notices you walk past and answers with a bird call. The radar
+     sees through the closed front panel — no hole, no lens, no camera in the room.</p>
+</header>
+
+<div class="install">
+  <h2>Install it from this page</h2>
+  <p>Your browser can talk to the ESP32 over USB directly. No Arduino IDE, no board
+     package, no libraries — plug the board in and press the button.</p>
+
+  <div class="btnrow">
+    <esp-web-install-button manifest="firmware/manifest.json">
+      <button class="btn" slot="activate">⚡ Install birdbox 1.4.0</button>
+      <span slot="unsupported" class="unsupported">
+        This browser can't reach USB devices. Use <b>Chrome</b> or <b>Edge</b> on a
+        desktop — Safari, Firefox and every mobile browser lack the Web Serial API.
+      </span>
+      <span slot="not-allowed" class="unsupported">
+        Serial access needs a secure connection. Open this page over <b>https</b>.
+      </span>
+    </esp-web-install-button>
+    <a class="btn ghost" href="https://github.com/leotrax3d/birdbox">Source on GitHub</a>
+  </div>
+
+  <ol class="steps">
+    <li>Connect the ESP32 with a <b>data</b> USB cable — charge-only cables carry no data lines.</li>
+    <li>Press install and pick the serial port. On Windows you may need the CP210x or CH340 driver.</li>
+    <li>If flashing won't start, hold <kbd>BOOT</kbd> while it connects.</li>
+    <li>Afterwards the box opens a WiFi access point called <b>Birdbox</b>, password <code>birdbox123</code>.</li>
+  </ol>
+</div>
+
+<section>
+  <h2 class="sec">What's inside</h2>
+  <p class="sub">Four parts, one sketch, nothing to install</p>
+
+  <figure>
+    <svg viewBox="0 0 900 190" role="img" aria-label="The radar detects presence and tells the ESP32, which reads a WAV file from the SD card and sends it as an I2S stream to the amplifier and on to the speaker.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Sans, sans-serif">
+        <rect x="8" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="87" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">LD2410C</text>
+        <text x="87" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">24 GHz radar</text>
+
+        <rect x="248" y="38" width="168" height="104" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="332" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">ESP32</text>
+        <text x="332" y="95" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">dashboard, MQTT</text>
+        <text x="332" y="112" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">WAV decoding</text>
+
+        <rect x="248" y="0" width="168" height="0" fill="none"/>
+        <rect x="498" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="577" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">MAX98357A</text>
+        <text x="577" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">I2S amplifier</text>
+
+        <rect x="738" y="52" width="154" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="815" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Speaker</text>
+        <text x="815" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">4–8 Ω, 3 W</text>
+
+        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+          <path d="M168 90 L240 90"/>
+          <path d="M418 90 L490 90"/>
+          <path d="M658 90 L730 90"/>
+          <path d="M332 172 L332 148"/>
+        </g>
+        <text x="204" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">UART</text>
+        <text x="454" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">I2S</text>
+        <text x="332" y="186" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">microSD · WAV over SPI</text>
+      </g>
+    </svg>
+    <figcaption>The radar only reports presence. Everything else — decoding, timing, the web
+      interface, MQTT — happens on the ESP32 itself.</figcaption>
+  </figure>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Presence, not motion</h3>
+      <p>The radar picks up breathing and micro-movement, so it still sees someone sitting
+         perfectly still — and it reads straight through plastic.</p>
+    </div>
+    <div class="card">
+      <h3>Setup wizard</h3>
+      <p>Walks through power, card, sounds, audio, radar, range and network one at a time,
+         so a wiring mistake surfaces before you close the case.</p>
+    </div>
+    <div class="card">
+      <h3>Zero dependencies</h3>
+      <p>Radar driver, WAV player, MQTT client and dashboard are all written for this
+         project. Nothing to install, nothing to break on an update.</p>
+    </div>
+    <div class="card">
+      <h3>Updates over WiFi</h3>
+      <p>The partition layout keeps an OTA slot free, so every later version goes in
+         through the browser instead of a cable.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec">In Home Assistant</h2>
+  <p class="sub">MQTT autodiscovery — one switch, no YAML</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Entity</th><th>What it's for</th></tr></thead>
+      <tbody>
+        <tr><td><code>binary_sensor · presence</code></td><td class="n">Occupancy. The one you build automations on.</td></tr>
+        <tr><td><code>binary_sensor · moving / still</code></td><td class="n">Tells walking past apart from sitting there.</td></tr>
+        <tr><td><code>sensor · distance</code></td><td class="n">Centimetres, usable as a condition.</td></tr>
+        <tr><td><code>sensor · temperature / humidity</code></td><td class="n">Only when a DHT11 or DHT22 is fitted.</td></tr>
+        <tr><td><code>switch · enabled</code></td><td class="n">Mute the box without losing presence detection.</td></tr>
+        <tr><td><code>number · volume</code></td><td class="n">Volume as a slider.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="callout" style="margin-top:18px">
+    <b>Device triggers</b> are announced too, so <i>motion detected</i>, <i>playback started</i>
+    and the rest appear directly in the automation editor under <b>When</b> — no topic to
+    type. The same radar that plays the bird call can switch your hallway light.
+  </p>
+</section>
+
+<section>
+  <h2 class="sec">Build one</h2>
+  <p class="sub">Around €35 in parts, two evenings</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Part</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>ESP32 DevKit V1</td><td class="n">30-pin variant</td></tr>
+        <tr><td>MAX98357A</td><td class="n">I2S class-D amplifier</td></tr>
+        <tr><td>microSD module</td><td class="n">SPI, <b>3.3 V</b> — not a 5 V board</td></tr>
+        <tr><td>HLK-LD2410C</td><td class="n">24 GHz presence radar</td></tr>
+        <tr><td>Speaker</td><td class="n">4 or 8 Ω, 3 W</td></tr>
+        <tr><td>DHT11 / DHT22</td><td class="n">optional, on <code>D4</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:20px">The full step-by-step guide — twelve phases from unpacking to
+     Home Assistant, including the USB-C socket and its CC resistors — is
+     <a href="bauanleitung.html">here</a>. It is written in German, as is the web
+     interface; the code and the <a href="https://github.com/leotrax3d/birdbox">README</a>
+     are in English.</p>
+</section>
+
+<footer>
+  <span>MIT licensed</span>
+  <span>·</span>
+  <a href="https://github.com/leotrax3d/birdbox">github.com/leotrax3d/birdbox</a>
+  <span>·</span>
+  <a href="https://github.com/leotrax3d/birdbox/blob/main/CHANGELOG.md">Changelog</a>
+  <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12.5px">v1.4.0</span>
+</footer>
+
+</div>
+
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js"></script>
+</body>
+</html>

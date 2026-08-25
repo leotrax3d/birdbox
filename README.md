@@ -52,7 +52,13 @@ The amplifier runs on 5 V (VIN), the SD module and the radar on **3.3 V**. Full
 step-by-step assembly instructions, including the USB-C socket and the CC resistors:
 [docs/bauanleitung.html](docs/bauanleitung.html) (German).
 
-## Getting started
+## Install without a toolchain
+
+The project page can flash the board straight from a Chrome or Edge tab over USB:
+**<https://leotrax3d.github.io/birdbox/>**. Nothing to install, and no reason to clone
+this repository unless you want to change something.
+
+## Building it yourself
 
 ```
 git clone https://github.com/leotrax3d/birdbox.git
@@ -120,3 +126,22 @@ docs/                 build guide and firmware notes
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Cutting a release
+
+The web installer serves the binaries from `docs/firmware/`. To refresh them:
+
+```
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=default \
+  --output-dir build firmware/birdbox
+
+cp build/birdbox.ino.bin            docs/firmware/birdbox-app.bin
+cp build/birdbox.ino.bootloader.bin docs/firmware/birdbox-bootloader.bin
+cp build/birdbox.ino.partitions.bin docs/firmware/birdbox-partitions.bin
+```
+
+`boot_app0.bin` comes from the ESP32 core and only changes with the core version.
+Then bump `version` in `docs/firmware/manifest.json`, `FW_VERSION` in `web_api.cpp`,
+and the version in the page footer.
+
+GitHub Pages is served from **main → /docs**.

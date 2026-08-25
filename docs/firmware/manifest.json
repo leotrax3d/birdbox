@@ -1,0 +1,16 @@
+{
+  "name": "birdbox",
+  "version": "1.4.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        { "path": "birdbox-bootloader.bin", "offset": 4096 },
+        { "path": "birdbox-partitions.bin", "offset": 32768 },
+        { "path": "boot_app0.bin",          "offset": 57344 },
+        { "path": "birdbox-app.bin",        "offset": 65536 }
+      ]
+    }
+  ]
+}

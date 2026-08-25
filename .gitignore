@@ -1,6 +1,9 @@
 # Arduino build output
 build/
 *.bin
+
+# ...except the release binaries served by the web installer
+!docs/firmware/*.bin
 *.elf
 *.map
 *.hex
