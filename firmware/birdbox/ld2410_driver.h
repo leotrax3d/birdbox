@@ -77,6 +77,16 @@ public:
   uint8_t  cfgStillSens[LD2410_GATES] = {0};
   char     firmware[24] = "?";
 
+  // Auto-Kalibrierung gibt es erst ab Sensor-Firmware V2.04. Die Version
+  // steht nach readFirmwareVersion() als "V2.44.0000001A" in firmware.
+  bool     supportsAutoThreshold() const {
+    if (firmware[0] != (char)86) return false;          // kein "V" - nie gelesen
+    int major = atoi(firmware + 1);
+    const char *dot = strchr(firmware + 1, (int)46);
+    int minor = dot ? atoi(dot + 1) : 0;
+    return major > 2 || (major == 2 && minor >= 4);
+  }
+
 private:
   HardwareSerial *_ser = nullptr;
   SemaphoreHandle_t _mtx = nullptr;

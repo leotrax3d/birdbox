@@ -42,7 +42,7 @@
 #define LD2410_GATES         9      // Gate 0..8
 #define LOG_LINES           40      // Ringpuffer fuer das Ereignis-Log
 // Firmware-Version. Wird beim Auto-Update mit dem GitHub-Release verglichen.
-#define FW_VERSION_STR   "1.5.1"
+#define FW_VERSION_STR   "1.5.2"
 
 #define SETTINGS_MAGIC   0x5A57424Bu  // "ZWBK"
 #define SETTINGS_VERSION     7

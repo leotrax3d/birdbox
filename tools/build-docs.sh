@@ -15,7 +15,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 src="$root/docs/_src"
 out="$root/docs"
 
-VERSION="1.5.1"
+VERSION="1.5.2"
 
 # slug|output path|title|description
 PAGES="

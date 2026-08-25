@@ -45,10 +45,18 @@ nav button{flex:0 0 auto;background:none;border:none;color:var(--dim);
   padding:11px 13px;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;
   font-family:inherit;white-space:nowrap}
 nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
+/* Markiert den System-Reiter, wenn ein Update bereitliegt. Ein Punkt statt
+   eines Banners - sichtbar, aber nicht im Weg. */
+nav button.mark{position:relative}
+nav button.mark::after{content:"";position:absolute;top:7px;right:2px;
+  width:6px;height:6px;border-radius:50%;background:var(--accent)}
 main{max-width:820px;margin:0 auto;padding:14px}
 section{display:none} section.on{display:block}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   padding:14px;margin-bottom:12px}
+/* Einfacher Modus: alles mit data-adv bleibt im DOM, wird aber nicht
+   gezeigt. Kein Entfernen, damit Statusaktualisierungen weiterlaufen. */
+body:not(.adv) [data-adv]{display:none}
 .card h2{margin:0 0 10px;font-size:11px;text-transform:uppercase;
   letter-spacing:.09em;color:var(--dim);font-weight:600;
   font-family:var(--mono)}
@@ -171,7 +179,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .wizbox{background:var(--panel);border:1px solid var(--line);border-radius:4px;
   width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;
   }
-.wizhead{padding:15px 18px 10px;border-bottom:1px solid var(--line)}
+.wizhead{padding:15px 18px 10px;border-bottom:1px solid var(--line);position:relative}
+/* Der Assistent liegt ueber der Kopfzeile, also braucht er einen eigenen
+   Sprachschalter - sonst ist die Sprache waehrend der Einrichtung nicht
+   erreichbar, also genau dann nicht, wenn man sie zuerst braucht. */
+.wizhead #wizLang{position:absolute;top:12px;right:14px;padding:4px 10px;font-size:12px}
+.wizhead b{padding-right:56px}
 .wizhead b{font-size:18px;display:block}
 .wizhead span{font-size:12px;color:var(--dim)}
 .wizbody{padding:16px 18px;overflow:auto;flex:1;font-size:14.5px}
@@ -204,6 +217,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <div class="sub"><span id="hNet">…</span><br><span id="hIp"></span></div>
   <button id="langSw" class="btn sec" style="padding:5px 11px;font-size:12.5px;margin-left:12px"
           onclick="setLang(LANG==='de'?'en':'de')" title="Sprache umschalten / switch language">EN</button>
+  <button id="advSw" class="btn sec" style="padding:5px 11px;font-size:12.5px;margin-left:6px"
+          onclick="setAdvanced(!ADV)" title="Erweiterte Einstellungen ein- und ausblenden">Advanced</button>
 </header>
 
 <nav>
@@ -237,6 +252,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <div class="stat"><b id="stStill">–</b><span>Ruhend cm</span></div>
       <div class="stat"><b id="stMovE">–</b><span>Energie Bew.</span></div>
       <div class="stat"><b id="stStillE">–</b><span>Energie Ruhe</span></div>
+      <div class="stat" id="stTempBox" hidden><b id="stTemp">–</b><span>Temperatur</span></div>
+      <div class="stat" id="stHumBox" hidden><b id="stHum">–</b><span>Luftfeuchte</span></div>
     </div>
   </div>
 
@@ -341,7 +358,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 <!-- ================= SENSOR ================= -->
 <section id="s-sensor">
-  <div class="card">
+  <div class="card" data-adv>
     <h2>LD2410C</h2>
     <div class="row"><label>Verbindung<span class="hint" id="radarFw">–</span></label>
       <span class="pill" id="radarState">…</span></div>
@@ -349,7 +366,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <span class="sw"><input type="checkbox" id="c_radarUart" data-cfg="radarUart"><span></span></span></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Auslösung</h2>
     <div class="row"><label>Signalquelle<span class="hint">UART liefert zusätzlich Distanz und Energie</span></label>
       <select id="c_useUartTrigger" data-cfg="useUartTrigger">
@@ -374,7 +391,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <input type="number" id="c_holdSeconds" data-cfg="holdSeconds" min="0" max="255"> s</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Empfindlichkeit pro Gate</h2>
     <div class="note" style="margin:0 0 8px">Höherer Wert = <b>unempfindlicher</b>. Links Bewegung, rechts ruhend.</div>
     <div class="gate" style="color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px">
@@ -406,17 +423,18 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="btns">
       <button class="btn" id="calibBtn" onclick="calibStart()">Kalibrierung starten</button>
     </div>
+    <div class="note bad" id="calibNoFw" hidden>Sensor-Firmware <b id="calibFwVer">?</b> kennt die Auto-Kalibrierung nicht. Nötig ist V2.04 oder neuer. Empfindlichkeit lässt sich von Hand einstellen.</div>
     <div class="note" id="calibMsg">Noch nicht ausgeführt.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Live-Ansicht (Engineering-Modus)</h2>
     <div class="row"><label>Energie pro Gate anzeigen<span class="hint">Nur zum Einstellen einschalten. Der Sensor sendet dann mehr Daten.</span></label>
       <span class="sw"><input type="checkbox" id="engSw"><span></span></span></div>
     <div id="engBars" style="margin-top:10px"></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Distanzabhängige Lautstärke</h2>
     <div class="row"><label>Aktiv<span class="hint">Je näher jemand steht, desto leiser zwitschert es</span></label>
       <span class="sw"><input type="checkbox" id="c_distanceVolume" data-cfg="distanceVolume"><span></span></span></div>
@@ -429,7 +447,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <b id="minVolLbl" style="width:26px;text-align:right">–</b></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Sensor-Wartung</h2>
     <div class="btns">
       <button class="btn sec" onclick="post('/api/radar/restart',null,'Sensor startet neu')">Sensor neu starten</button>
@@ -460,7 +478,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="note">Ohne gültige Uhrzeit wird der Plan ignoriert und die Box spielt immer.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Ereignisse</h2>
     <div class="log" id="logBox">…</div>
     <div class="btns"><button class="btn sec" onclick="post('/api/log/clear',null,'Log geleert',loadLog)">Log leeren</button></div>
@@ -492,7 +510,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="note">Dauert bis zu 20 Sekunden. Der Hotspot bleibt offen.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Eigener Hotspot</h2>
     <div class="row"><label>Name<span class="hint">Wird angezeigt, wenn kein WLAN erreichbar ist</span></label>
       <input type="text" id="c_apSsid" data-cfg="apSsid" maxlength="32"></div>
@@ -522,7 +540,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <span class="sw"><input type="checkbox" id="c_ledEnabled" data-cfg="ledEnabled"><span></span></span></div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Home Assistant / MQTT</h2>
     <div class="row"><label>Aktiv<span class="hint" id="mqttState">–</span></label>
       <span class="sw"><input type="checkbox" id="c_mqttEnabled" data-cfg="mqttEnabled"><span></span></span></div>
@@ -564,7 +582,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="note">Nützlich für eine zweite Box.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Zugangsschutz</h2>
     <div class="row"><label>Benutzername<span class="hint">Leer lassen = kein Login nötig</span></label>
       <input type="text" id="c_webUser" data-cfg="webUser" maxlength="24" autocapitalize="off"></div>
@@ -585,13 +603,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <input type="text" id="c_updateRepo" data-cfg="updateRepo" maxlength="40" autocapitalize="off"></div>
     <div class="prog" id="updProg"><i></i></div>
     <div class="btns">
-      <button class="btn sec" onclick="post('/api/update/check',null,'Suche läuft…')">Jetzt nachsehen</button>
-      <button class="btn" id="updInstall" onclick="updInstallNow()" style="display:none">Jetzt installieren</button>
+      <button class="btn" onclick="updDlgOpenNow()">Updates verwalten</button>
     </div>
     <div class="note">Verschlüsselt, aber ohne Zertifikatsprüfung. Deshalb ist <b>Suchen</b> an und <b>Installieren</b> aus.</div>
   </div>
 
-  <div class="card">
+  <div class="card" data-adv>
     <h2>Firmware-Update (OTA)</h2>
     <div id="otaDrop">.bin-Datei hierher ziehen oder tippen</div>
     <input type="file" id="otaIn" accept=".bin" hidden>
@@ -612,12 +629,27 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 <!-- ================= EINRICHTUNGSASSISTENT ================= -->
 <div class="wiz" id="wiz"><div class="wizbox">
-  <div class="wizhead"><b id="wizTitle">…</b><span id="wizSub"></span></div>
+  <div class="wizhead">
+    <button class="btn sec" id="wizLang" onclick="wizSetLang()"
+            title="Sprache umschalten / switch language">EN</button>
+    <b id="wizTitle">…</b><span id="wizSub"></span></div>
   <div class="wizbody" id="wizBody"></div>
   <div class="wizfoot">
     <button class="btn sec" id="wizBack" onclick="wizGo(-1)">Zurück</button>
     <div class="dots" id="wizDots"></div>
     <button class="btn" id="wizNext" onclick="wizGo(1)">Weiter</button>
+  </div>
+</div></div>
+
+<!-- Update-Dialog. Nutzt die Optik des Assistenten, damit es nur ein
+     Overlay-Muster im Dashboard gibt. -->
+<div class="wiz" id="updDlg"><div class="wizbox">
+  <div class="wizhead"><b id="updTitle">Update</b><span id="updSub"></span></div>
+  <div class="wizbody" id="updBody"></div>
+  <div class="wizfoot">
+    <button class="btn sec" id="updClose" onclick="updDlgClose()">Schließen</button>
+    <div class="dots"></div>
+    <button class="btn" id="updGo" onclick="updDlgInstall()">Installieren</button>
   </div>
 </div></div>
 
@@ -633,6 +665,24 @@ var CFG = {}, ST = {}, busy = false;
    nicht schneller. Im Assistenten wird kurzzeitig verkuerzt. */
 var POLL_MS = 2000;
 
+
+/* Advanced-Modus. Der einfache Modus blendet die Karten aus, die fuer den
+   normalen Betrieb nicht gebraucht werden. Rein visuell - die Einstellungen
+   bleiben aktiv, sie sind nur nicht sichtbar. Zustand liegt im Browser,
+   nicht auf dem Geraet, damit ein Handy nicht den Laptop mitumschaltet. */
+var ADV = false;
+function advStore(v){
+  try{ if(v===undefined) return localStorage.getItem("birdbox.adv");
+       localStorage.setItem("birdbox.adv", v); }catch(e){}
+  return null;
+}
+function setAdvanced(on){
+  ADV = !!on;
+  advStore(ADV ? "1" : "0");
+  document.body.classList.toggle("adv", ADV);
+  var b = $("advSw");
+  if (b) b.classList.toggle("sec", !ADV);
+}
 /* ---------------- Grundfunktionen ---------------- */
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[<>&"]/g,function(c){
@@ -907,23 +957,174 @@ function buildGates(){
   eb.innerHTML=h2;
 }
 
-/* ---------- Auto-Update ---------- */
-function updInstallNow(){
-  if(!confirm(t("Neue Firmware jetzt herunterladen und installieren? Die Box startet danach neu.")))
-    return;
-  post("/api/update/install",null,t("Installation läuft – nicht ausschalten"));
+/* ---------- Update ----------
+   Zustaende der Firmware: 0 nichts, 1 sucht, 2 verfuegbar, 3 laedt,
+   4 fertig, 5 fehlgeschlagen, 6 aktuell. */
+var updInfo = {}, updDlgOpen = false, updRebooting = false;
+
+function fmtSize(b){
+  if(!b) return "–";
+  return (b/1048576).toFixed(2).replace(".", (typeof LANG!=="undefined"&&LANG==="de")?",":".")+" MB";
 }
+
+/* Der Release-Text kommt als Markdown. Vollstaendig zu rendern waere zu viel
+   Code fuer den Nutzen - Listenpunkte und Fettschrift reichen, alles andere
+   bleibt als Text stehen. */
+function updNotesHtml(txt){
+  if(!txt) return "<p class=\"note\">"+t("Keine Beschreibung im Release")+"</p>";
+  var out="", list=false;
+  txt.split("\n").forEach(function(line){
+    var l=line.replace(/\s+$/,"");
+    if(!l){ if(list){out+="</ul>";list=false;} return; }
+    var b=esc(l).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>");
+    if(/^[-*] /.test(l)){
+      if(!list){out+="<ul>";list=true;}
+      out+="<li>"+b.slice(2)+"</li>";
+    }else if(/^#{1,6} /.test(l)){
+      if(list){out+="</ul>";list=false;}
+      out+="<h3>"+b.replace(/^#+ /,"")+"</h3>";
+    }else{
+      if(list){out+="</ul>";list=false;}
+      out+="<p>"+b+"</p>";
+    }
+  });
+  if(list) out+="</ul>";
+  return out;
+}
+
+function updDlgOpenNow(){
+  updDlgOpen=true;
+  $("updDlg").classList.add("on");
+  $("updBody").innerHTML="<p class=\"note\">"+t("Frage bei GitHub nach…")+"</p>";
+  $("updGo").style.display="none";
+  fetch("/api/update/info").then(function(r){return r.json()}).then(function(j){
+    updInfo=j; updDlgRender();
+    /* Beim ersten Oeffnen wurde noch nie gesucht - dann gleich nachsehen,
+       statt den Nutzer auf einen zweiten Knopf zu schicken. */
+    if(j.state===0){ post("/api/update/check",null,null); updRecheck(); }
+  }).catch(function(){
+    $("updBody").innerHTML="<p class=\"note\">"+t("Box antwortet nicht")+"</p>";
+  });
+}
+function updDlgClose(){
+  updDlgOpen=false;
+  $("updDlg").classList.remove("on");
+}
+
+function updDlgRender(){
+  var j=updInfo, st=ST.upd!==undefined?ST.upd:j.state, h="";
+  $("updSub").textContent=j.repo||"";
+  var go=$("updGo");
+
+  if(st===3||updRebooting){
+    $("updTitle").textContent=t("Wird installiert");
+    h ="<p>"+t("Nicht ausschalten. Die Box startet danach von selbst neu.")+"</p>";
+    h+="<div class=\"prog\" style=\"display:block\"><i style=\"width:"+(ST.updPct||0)+"%\"></i></div>";
+    h+="<p class=\"note\">"+esc(ST.updMsg||"")+"</p>";
+    go.style.display="none";
+    $("updClose").style.display="none";
+  }else if(st===2){
+    $("updTitle").textContent=t("Update verfügbar");
+    h ="<div class=\"grid\">";
+    h+="<div class=\"stat\"><b>"+esc(j.have)+"</b><span>"+t("installiert")+"</span></div>";
+    h+="<div class=\"stat\"><b>"+esc(j.latest)+"</b><span>"+t("neu")+"</span></div>";
+    h+="<div class=\"stat\"><b>"+esc((j.date||"").slice(0,10)||"–")+"</b><span>"+t("Datum")+"</span></div>";
+    h+="<div class=\"stat\"><b>"+fmtSize(j.size)+"</b><span>"+t("Größe")+"</span></div>";
+    h+="</div>";
+    h+=updNotesHtml(j.notes);
+    h+="<p class=\"note\">"+t("Verschlüsselt geladen, aber das Zertifikat wird nicht geprüft. Nur im eigenen Netz installieren.")+"</p>";
+    go.style.display=""; go.textContent=t("Installieren");
+    $("updClose").style.display="";
+  }else if(st===4){
+    $("updTitle").textContent=t("Fertig");
+    h="<p>"+esc(ST.updMsg||"")+"</p>";
+    go.style.display="none"; $("updClose").style.display="";
+  }else if(st===5){
+    $("updTitle").textContent=t("Fehlgeschlagen");
+    h ="<p>"+esc(ST.updMsg||j.msg||"")+"</p>";
+    h+="<p class=\"note\">"+t("Die alte Firmware läuft unverändert weiter.")+"</p>";
+    go.style.display=""; go.textContent=t("Nochmal suchen");
+    go.onclick=function(){ post("/api/update/check",null,null); updRecheck(); };
+    $("updClose").style.display="";
+  }else if(st===1){
+    $("updTitle").textContent=t("Sucht");
+    h="<p class=\"note\">"+t("Frage bei GitHub nach…")+"</p>";
+    go.style.display="none"; $("updClose").style.display="";
+  }else{
+    $("updTitle").textContent=t("Kein Update");
+    h ="<div class=\"grid\">";
+    h+="<div class=\"stat\"><b>"+esc(j.have)+"</b><span>"+t("installiert")+"</span></div>";
+    h+="<div class=\"stat\"><b>"+esc(j.latest||j.have)+"</b><span>"+t("auf GitHub")+"</span></div>";
+    h+="</div><p class=\"note\">"+esc(j.msg||"")+"</p>";
+    go.style.display=""; go.textContent=t("Nochmal suchen");
+    go.onclick=function(){ post("/api/update/check",null,null); updRecheck(); };
+    $("updClose").style.display="";
+  }
+  $("updBody").innerHTML=h;
+  if(typeof applyLang==="function") applyLang($("updDlg"));
+}
+
+/* Nach einer erneuten Suche kurz warten und die Angaben neu holen. */
+function updRecheck(){
+  setTimeout(function(){
+    fetch("/api/update/info").then(function(r){return r.json()})
+      .then(function(j){ updInfo=j; updDlgRender(); });
+  }, 2500);
+}
+
+function updDlgInstall(){
+  var go=$("updGo");
+  go.disabled=true;
+  updRebooting=true;
+  post("/api/update/install",null,null).then(function(){ updDlgRender(); })
+    .catch(function(){ updRebooting=false; go.disabled=false; });
+}
+
+/* Die Box startet nach dem Schreiben neu und ist etwa zehn Sekunden weg.
+   Statt den Nutzer raten zu lassen, wird gewartet und die dann laufende
+   Version gemeldet. */
+function updWaitForReboot(){
+  var tries=0;
+  $("updTitle").textContent=t("Startet neu");
+  $("updBody").innerHTML="<p>"+t("Warte, bis die Box wieder antwortet…")+"</p>"+
+    "<div class=\"prog\" style=\"display:block\"><i style=\"width:100%\"></i></div>";
+  (function again(){
+    tries++;
+    fetch("/api/config",{cache:"no-store"}).then(function(r){return r.json()}).then(function(c){
+      updRebooting=false;
+      $("updTitle").textContent=t("Fertig");
+      $("updBody").innerHTML="<p>"+t("Version")+" <b>"+esc(c.fw)+"</b> "+t("läuft.")+"</p>";
+      $("updClose").style.display="";
+      setTimeout(function(){ location.reload(); }, 2500);
+    }).catch(function(){
+      if(tries>40){
+        $("updBody").innerHTML="<p class=\"note\">"+
+          t("Die Box meldet sich nicht zurück. Strom aus und wieder an, dann Seite neu laden.")+"</p>";
+        $("updClose").style.display="";
+        return;
+      }
+      setTimeout(again,1500);
+    });
+  })();
+}
+
 function updShow(s){
   var st=$("updState");
-  if(!st || s.upd===undefined) return;
-  st.textContent = s.updMsg || "–";
-  var b=$("updInstall");
-  if(b) b.style.display = (s.upd===2) ? "" : "none";
+  if(st && s.upd!==undefined) st.textContent = s.updMsg || "–";
+  /* Den alten Inline-Knopf gibt es nicht mehr, der Dialog uebernimmt das. */
   var p=$("updProg");
   if(p){
     p.style.display = (s.upd===3) ? "" : "none";
     p.firstElementChild.style.width = (s.updPct||0)+"%";
   }
+
+  /* Punkt in der Navigation, damit ein Update auch im einfachen Modus
+     auffaellt, ohne sich als Banner aufzudraengen. */
+  var nav=document.querySelector("nav button[data-t=\"system\"]");
+  if(nav) nav.classList.toggle("mark", s.upd===2);
+
+  if(updDlgOpen && !updRebooting) updDlgRender();
+  if(updDlgOpen && s.upd===4 && !updRebooting){ updRebooting=true; updWaitForReboot(); }
 }
 
 /* ---------- Auto-Kalibrierung ---------- */
@@ -942,7 +1143,14 @@ function calibShow(s){
   var b=$("calibBtn"), m=$("calibMsg");
   if(!b||s.calib===undefined) return;
 
-  b.disabled=(s.calib===1);
+  /* Ohne passende Sensor-Firmware gar nicht erst anbieten - der Knopf wuerde
+     nur eine Fehlermeldung erzeugen. */
+  var no=$("calibNoFw");
+  if(no && s.radarCalibOk!==undefined){
+    no.hidden = s.radarCalibOk || !s.radarUart || !s.radarOk;
+    if(!no.hidden) $("calibFwVer").textContent = s.radarFw || "?";
+  }
+  b.disabled=(s.calib===1) || (s.radarCalibOk===false && s.radarOk);
   if(s.calib===1){
     m.textContent=s.calibLeft>0
       ? ("Messung läuft – noch "+s.calibLeft+" s. Bitte nicht im Erfassungsbereich stehen.")
@@ -1054,9 +1262,18 @@ function pollStatus(){
     $("radarFw").textContent=s.radarFw?("Firmware "+s.radarFw):"–";
     calibShow(s);
     updShow(s);
+    var dec = (typeof LANG !== "undefined" && LANG === "de") ? "," : ".";
     $("dhtState").textContent = s.dhtOk
-      ? (s.dhtKind+": "+s.temp.toFixed(1).replace(".",",")+" °C, "+Math.round(s.hum)+" %")
-      : (CFG.dhtEnabled?"antwortet nicht":"nicht angeschlossen");
+      ? (s.dhtKind+": "+s.temp.toFixed(1).replace(".",dec)+" °C, "+Math.round(s.hum)+" %")
+      : (CFG.dhtEnabled ? t("antwortet nicht") : t("nicht angeschlossen"));
+
+    /* Die Messwerte gehoeren auch auf den Status-Tab, sonst muesste man fuer
+       einen Blick auf die Temperatur in die Sensor-Einstellungen. */
+    $("stTempBox").hidden = $("stHumBox").hidden = !s.dhtOk;
+    if (s.dhtOk) {
+      $("stTemp").textContent = s.temp.toFixed(1).replace(".",dec);
+      $("stHum").textContent  = Math.round(s.hum);
+    }
 
     $("mqttState").textContent=s.mqtt;
     $("sysHeap").textContent=fmtBytes(s.heap);
@@ -1478,11 +1695,18 @@ var WIZ=[
   }
 }];
 
-function wizOpen(){
-  wizStep=0; wizOpenNow=true; wizAudioOk=null; wizSeen=false;
+/* Sprachwechsel laedt die Seite neu. Damit der Assistent danach nicht wieder
+   bei Schritt 1 anfaengt, wird der Schritt kurz zwischengespeichert. */
+function wizSetLang(){
+  try{ sessionStorage.setItem("birdbox.wizstep", String(wizStep)); }catch(e){}
+  setLang(LANG==="de"?"en":"de");
+}
+function wizOpenAt(step){
+  wizStep=step||0; wizOpenNow=true; wizAudioOk=null; wizSeen=false;
   $("wiz").classList.add("on");
   wizRender();
 }
+function wizOpen(){ wizOpenAt(0); }
 function wizClose(){
   wizOpenNow=false;
   POLL_MS=2000;
@@ -1618,12 +1842,18 @@ function wizTone(quiet){
 function wizAudio(ok){ wizAudioOk=ok; wizRender(); }
 
 /* ---------------- Start ---------------- */
+setAdvanced(advStore() === "1");
 applyLang();
 loadConfig().then(function(){
   applyLang();
   pollStatus();
   if(!CFG.wifiSsid) tab("wlan");
-  else if(!CFG.setupDone) setTimeout(wizOpen,600);
+  else if(!CFG.setupDone){
+    var st = 0;
+    try{ st = parseInt(sessionStorage.getItem("birdbox.wizstep")||"0",10)||0;
+         sessionStorage.removeItem("birdbox.wizstep"); }catch(e){}
+    setTimeout(function(){ wizOpenAt(st); }, st ? 0 : 600);
+  }
 });
 </script>
 </body>

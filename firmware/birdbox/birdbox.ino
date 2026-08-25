@@ -34,6 +34,7 @@
 // ---------------- Laufzeitzustand (auch vom Webserver gelesen) ----------------
 unsigned long  gLastPlayEnd     = 0;      // Ende der letzten Wiedergabe
 volatile bool  gPresenceNow     = false;
+volatile bool  gOccupiedNow    = false;    // bewegt ODER still, traegt Ambient
 uint16_t       gLastTriggerDist = 0;
 
 static bool          gSdOk           = false;
@@ -80,7 +81,8 @@ static uint16_t currentDistance() {
   return gRadar.detectionDistance();
 }
 
-// Praesenz ermitteln - entweder aus den UART-Daten oder vom OUT-Pin.
+// Ausloeser: nur Bewegung. Ein einzelner Vogelruf soll starten, wenn sich
+// etwas ruehrt, nicht weil jemand seit einer Minute im Raum sitzt.
 static bool readPresence() {
   bool useUart = gCfg.useUartTrigger && gCfg.radarUart && gRadar.isConnected();
 
@@ -90,6 +92,17 @@ static bool readPresence() {
     return (gCfg.triggerOnMoving && mv) || (gCfg.triggerOnStationary && st);
   }
   return digitalRead(RADAR_OUT) == HIGH;
+}
+
+// Anwesenheit: bewegt ODER still. Traegt den Ambient-Modus, damit der Klang
+// nicht abreisst, sobald sich jemand nicht mehr bewegt. Die Trigger-Schalter
+// gelten hier absichtlich nicht - "jemand ist im Raum" ist keine Frage der
+// Ausloeseart.
+static bool readOccupancy() {
+  if (!gCfg.useUartTrigger || !gCfg.radarUart || !gRadar.isConnected())
+    return digitalRead(RADAR_OUT) == HIGH;
+  return (gRadar.movingDetected()     && gRadar.movingEnergy()     >= gCfg.minEnergy) ||
+         (gRadar.stationaryDetected() && gRadar.stationaryEnergy() >= gCfg.minEnergy);
 }
 
 // ==========================================================================
@@ -102,7 +115,7 @@ static bool readPresence() {
 // Webserver nicht blockiert - die Oberflaeche pollt nur den Zustand.
 
 uint8_t gCalibState   = 0;      // 0 = aus, 1 = laeuft, 2 = fertig, 3 = Fehler
-char    gCalibMsg[72] = "";
+char    gCalibMsg[96] = "";
 uint8_t gCalibLeft    = 0;      // verbleibende Sekunden, grob
 
 static unsigned long gCalibPoll  = 0;
@@ -113,16 +126,22 @@ bool radarCalibBegin(uint8_t seconds) {
   if (gCalibState == 1) return true;                 // laeuft schon
   if (!gCfg.radarUart || !gRadar.isConnected()) {
     gCalibState = 3;
-    strlcpy(gCalibMsg, "Sensor antwortet nicht", sizeof(gCalibMsg));
+    strlcpy(gCalibMsg, "Sensor not responding", sizeof(gCalibMsg));
     return false;
   }
   if (seconds < 5)  seconds = 5;
   if (seconds > 60) seconds = 60;
 
   if (!gRadar.startAutoThreshold(seconds)) {
+    // Der Sensor hat das Kommando nicht bestaetigt. Haeufigster Grund ist eine
+    // Firmware vor V2.04, die es noch nicht kennt - aber nicht der einzige.
+    // Statt zu raten wird die gelesene Version mitgeliefert.
     gCalibState = 3;
-    strlcpy(gCalibMsg, "Sensor kennt die Auto-Kalibrierung nicht "
-                       "(Firmware aelter als V2.04)", sizeof(gCalibMsg));
+    if (!gRadar.readFirmwareVersion())
+      strlcpy(gRadar.firmware, "unknown", sizeof(gRadar.firmware));
+    snprintf(gCalibMsg, sizeof(gCalibMsg),
+             "Sensor rejected the command. Firmware %s, needs V2.04 or newer.",
+             gRadar.firmware);
     logEvent("Auto-calibration not possible: %s", gCalibMsg);
     return false;
   }
@@ -132,8 +151,7 @@ bool radarCalibBegin(uint8_t seconds) {
   gCalibStart = millis();
   gCalibPoll  = millis();
   gCalibState = 1;
-  strlcpy(gCalibMsg, "Messung laeuft - bitte den Bereich verlassen",
-          sizeof(gCalibMsg));
+  strlcpy(gCalibMsg, "Measuring. Leave the area.", sizeof(gCalibMsg));
   logEvent("Auto-calibration started (%u s)", (unsigned)seconds);
   return true;
 }
@@ -165,13 +183,13 @@ static void radarCalibLoop() {
       }
       settingsSave();
       gCalibState = 2;
-      strlcpy(gCalibMsg, "Fertig - die neuen Werte stehen in den Reglern",
+      strlcpy(gCalibMsg, "Done. The new values are in the sliders.",
               sizeof(gCalibMsg));
       logEvent("Auto-calibration finished");
     } else {
       gCalibState = 3;
-      strlcpy(gCalibMsg, "Messung fertig, aber die Werte liessen sich "
-                         "nicht auslesen", sizeof(gCalibMsg));
+      strlcpy(gCalibMsg, "Measurement done, values could not be read back",
+              sizeof(gCalibMsg));
       logEvent("Auto-calibration: values not readable");
     }
     return;
@@ -179,7 +197,7 @@ static void radarCalibLoop() {
 
   if (st < 0 || millis() - gCalibStart > (unsigned long)(gCalibSecs + 30) * 1000UL) {
     gCalibState = 3;
-    strlcpy(gCalibMsg, "Sensor hat die Messung nicht abgeschlossen",
+    strlcpy(gCalibMsg, "Sensor did not finish the measurement",
             sizeof(gCalibMsg));
     logEvent("Auto-calibration aborted");
   }
@@ -194,7 +212,7 @@ static void updateLed() {
       gLedState = !gLedState;
       digitalWrite(STATUS_LED, gLedState);
     }
-  } else if (gPresenceNow) {                   // dauerhaft an bei Praesenz
+  } else if (gOccupiedNow) {                   // dauerhaft an bei Praesenz
     digitalWrite(STATUS_LED, HIGH);
     gLedState = true;
   } else if (netApActive() && !netStaConnected()) {
@@ -344,6 +362,7 @@ void loop() {
 
   // 6) Praesenz auswerten
   bool presence = readPresence();
+  bool occupied = readOccupancy();
   if (presence != gPrevPresence) mqttPublishEvent(presence ? "presence_on" : "presence_off");
   if (presence && !gPrevPresence) {
     gStats.triggers++;
@@ -352,6 +371,7 @@ void loop() {
   }
   gPrevPresence = presence;
   gPresenceNow  = presence;
+  gOccupiedNow  = occupied;
 
   // 6b) Auto-Kalibrierung weiterfuehren, falls angefordert
   radarCalibLoop();
@@ -369,13 +389,13 @@ void loop() {
     bool sperre = gCfg.maxPlaySec > 0 && gLastPlayEnd &&
                   millis() - gLastPlayEnd < gCfg.cooldownMs;
 
-    if (presence && erlaubt && !sperre && !busy && !sdIsRequested() &&
+    if (occupied && erlaubt && !sperre && !busy && !sdIsRequested() &&
         soundsEnabledCount() > 0) {
       uint16_t d = currentDistance();
       gLastTriggerDist = d;
       int v = gCfg.ambientVolume ? gCfg.ambientVolume : volumeForDistance(d);
       if (playerPlayAmbient(v)) { mqttPublishEvent("play_start"); mqttPublishDuet(); }
-    } else if (playerIsAmbient() && (!presence || !erlaubt)) {
+    } else if (playerIsAmbient() && (!occupied || !erlaubt)) {
       playerStop(true);                       // blendet aus, statt abzubrechen
     }
   } else if (presence && !busy && !sdIsRequested()) {

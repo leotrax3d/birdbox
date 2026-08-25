@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.1</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.2</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -227,13 +227,21 @@ docker restart mosquitto</code></pre>
       <thead><tr><th>Entity</th><th>Shows</th><th>What it is for</th></tr></thead>
       <tbody>
         <tr><td><code>binary_sensor.…_presence</code></td><td class="note">detected / clear</td>
-            <td class="note"><b>The important one.</b> Device class <code>occupancy</code>, so any motion automation can use it. Falls back after the hold time.</td></tr>
+            <td class="note">Somebody is in the room, moving or still. Device class <code>occupancy</code>. Falls back after the hold time. This is what holds ambient mode.</td></tr>
+        <tr><td><code>binary_sensor.…_motion</code></td><td class="note">detected / clear</td>
+            <td class="note">Something moves. Device class <code>motion</code>. This is what triggers a playback.</td></tr>
         <tr><td><code>sensor.…_distance</code></td><td class="note">cm</td>
             <td class="note">Distance of the detected person. Useful as a condition, for example light only below 150 cm.</td></tr>
         <tr><td><code>switch.…_active</code></td><td class="note">on / off</td>
-            <td class="note">The only writable entity. Off mutes the box while presence keeps reporting.</td></tr>
+            <td class="note">Mutes the box while presence keeps reporting.</td></tr>
         <tr><td><code>sensor.…_now_playing</code></td><td class="note">file name</td>
             <td class="note">Current file, otherwise <code>none</code>.</td></tr>
+        <tr><td><code>button.…_play_now</code></td><td class="note">press</td>
+            <td class="note">Plays one random file from the active set. Use it to trigger the box from any automation, not just from presence.</td></tr>
+        <tr><td><code>button.…_stop</code></td><td class="note">press</td>
+            <td class="note">Stops playback with the normal fade.</td></tr>
+        <tr><td><code>select.…_sound_set</code></td><td class="note">set name</td>
+            <td class="note">Switches the folder on the SD card. <code>Root</code> is the card root. Options follow the folders that exist.</td></tr>
       </tbody>
     </table>
   </div>

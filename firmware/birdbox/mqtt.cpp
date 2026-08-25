@@ -9,6 +9,7 @@
 
 
 extern volatile bool gPresenceNow;
+extern volatile bool gOccupiedNow;
 
 static WiFiClient     client;
 static bool           gConnected    = false;
@@ -20,6 +21,7 @@ static char           gStatus[48]   = "off";
 
 // Letzter veroeffentlichter Zustand, damit nur bei Aenderung gesendet wird.
 static bool     gLastPresence = false;
+static bool     gLastMotion   = false;
 static bool     gLastEnabled  = false;
 static uint8_t  gLastVolume   = 255;
 static String   gLastPlaying  = "\x01";
@@ -196,10 +198,13 @@ static bool doConnect() {
 // die Anmeldung wiederholt werden - sonst fehlt ein nachtraeglich
 // angeschlossener Sensor in Home Assistant bis zum naechsten Neustart.
 static uint8_t discoverySignature() {
-  return (uint8_t)((gCfg.dhtEnabled && gDht.valid() ? 1 : 0) |
-                   (gCfg.mqttDetail    ? 2 : 0) |
-                   (gCfg.mqttTriggers  ? 4 : 0) |
-                   (gCfg.mqttDiscovery ? 8 : 0));
+  // Die Set-Liste gehoert dazu: kommt ein Ordner auf die Karte, muss die
+  // Auswahlliste in Home Assistant neu angemeldet werden.
+  return (uint8_t)((gCfg.dhtEnabled     ? 1 : 0) |
+                   (gCfg.mqttDetail     ? 2 : 0) |
+                   (gCfg.mqttTriggers   ? 4 : 0) |
+                   (gCfg.mqttDiscovery  ? 8 : 0) |
+                   ((uint8_t)(setsCount() & 15) << 4));
 }
 static uint8_t gDiscoverySig = 0;
 
@@ -216,13 +221,21 @@ static void publishDiscovery() {
                        "\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
 
   String t, p;
-
-  // Praesenz
+  // Zwei getrennte Signale: "jemand ist da" und "etwas bewegt sich". Das
+  // erste haelt den Ambient-Modus, das zweite loest die Wiedergabe aus.
   t = "homeassistant/binary_sensor/" + uid + "_presence/config";
   p = String("{\"name\":\"Presence\",\"unique_id\":\"") + uid + "_presence\","
       "\"device_class\":\"occupancy\","
       "\"state_topic\":\"" + base + "/state\","
       "\"value_template\":\"{{ value_json.presence }}\","
+      + avail + "," + dev + "}";
+  publish(t, p, true);
+
+  t = "homeassistant/binary_sensor/" + uid + "_motion/config";
+  p = String("{\"name\":\"Motion\",\"unique_id\":\"") + uid + "_motion\","
+      "\"device_class\":\"motion\","
+      "\"state_topic\":\"" + base + "/state\","
+      "\"value_template\":\"{{ value_json.motion }}\","
       + avail + "," + dev + "}";
   publish(t, p, true);
 
@@ -254,6 +267,41 @@ static void publishDiscovery() {
       + avail + "," + dev + "}";
   publish(t, p, true);
 
+  // Knoepfe zum Ausloesen. Damit laesst sich ein Vogelruf aus jeder
+  // Automation heraus abspielen, nicht nur ueber Anwesenheit.
+  auto knopf = [&](const char *id, const char *name, const char *nutzlast,
+                   const char *extra) {
+    String tt = String("homeassistant/button/") + uid + "_" + id + "/config";
+    String pp = String("{\"name\":\"") + name + "\",\"unique_id\":\"" + uid + "_" + id + "\","
+                + extra +
+                "\"command_topic\":\"" + base + "/cmd\","
+                "\"payload_press\":\"" + nutzlast + "\","
+                + avail + "," + dev + "}";
+    publish(tt, pp, true);
+  };
+  knopf("play", "Play now", "play", "");
+  knopf("stopnow", "Stop", "stop", "");
+
+  // Sound-Set als Auswahlliste. Die Wurzel der Karte heisst hier "Root",
+  // weil eine leere Zeichenkette in Home Assistant nicht auswaehlbar waere.
+  {
+    String opts = "\"Root\"";
+    for (int i = 0; i < setsCount(); i++) {
+      String n = setAt(i);
+      if (!n.length()) continue;
+      opts += ",\"" + jsonEscape(n) + "\"";
+    }
+    t = "homeassistant/select/" + uid + "_set/config";
+    p = String("{\"name\":\"Sound set\",\"unique_id\":\"") + uid + "_set\","
+        "\"options\":[" + opts + "],"
+        "\"state_topic\":\"" + base + "/state\","
+        "\"value_template\":\"{{ value_json.set }}\","
+        "\"command_topic\":\"" + base + "/cmd\","
+        "\"command_template\":\"set {{ value }}\","
+        + avail + "," + dev + "}";
+    publish(t, p, true);
+  }
+
   // ---- Ab hier alles, was aus einem Sensorwert eine Entitaet macht. Die
   // Bausteine sind bei allen gleich, deshalb eine gemeinsame Hilfe. ----
   auto entity = [&](const char *domain, const char *id, const char *name,
@@ -267,9 +315,10 @@ static void publishDiscovery() {
     publish(tt, pp, true);
   };
 
-  // Klimasensor - nur anmelden, wenn tatsaechlich einer antwortet. Sonst
-  // haengt in Home Assistant dauerhaft eine leere Entitaet herum.
-  if (gCfg.dhtEnabled && gDht.valid()) {
+  // Klimasensor: anmelden, sobald er eingeschaltet ist. Frueher hing das am
+  // ersten gueltigen Messwert - war der beim Verbinden noch nicht da, fehlte
+  // die Entitaet in Home Assistant bis zum naechsten Neustart.
+  if (gCfg.dhtEnabled) {
     entity("sensor", "temperature", "Temperature", "temperature",
            "\"device_class\":\"temperature\",\"unit_of_measurement\":\"\\u00b0C\","
            "\"suggested_display_precision\":1,");
@@ -376,7 +425,10 @@ static void handleCommand(const String &cmd) {
   if (c.startsWith("set ")) {
     String name = cmd.substring(4);
     name.trim();
-    if (setExists(name)) {
+    // "Root" ist der Anzeigename fuer das Wurzelverzeichnis der Karte. Als
+    // Ordner gibt es ihn nicht, deshalb hier auf leer zuruecksetzen.
+    if (name.equalsIgnoreCase("Root")) name = "";
+    if (!name.length() || setExists(name)) {
       strlcpy(gCfg.soundSet, name.c_str(), sizeof(gCfg.soundSet));
       settingsSave();
       soundsScan();
@@ -499,15 +551,17 @@ const char *mqttStatusText() { return gStatus; }
 void mqttPublishState(bool force) {
   if (!gConnected) return;
 
-  bool    presence = gPresenceNow;
+  bool    motion   = gPresenceNow;      // Ausloeser: nur Bewegung
+  bool    presence = gOccupiedNow;      // Anwesenheit: bewegt oder still
   bool    enabled  = gCfg.enabled;
   uint8_t vol      = playerVolume();
   String  playing  = playerCurrent();
 
-  if (!force && presence == gLastPresence && enabled == gLastEnabled &&
+  if (!force && presence == gLastPresence && motion == gLastMotion && enabled == gLastEnabled &&
       vol == gLastVolume && playing == gLastPlaying) return;
 
   gLastPresence = presence;
+  gLastMotion   = motion;
   gLastEnabled  = enabled;
   gLastVolume   = vol;
   gLastPlaying  = playing;
@@ -521,16 +575,19 @@ void mqttPublishState(bool force) {
   String name = playing;
   int slash = name.lastIndexOf('/');
   if (slash >= 0) name = name.substring(slash + 1);
-  if (!name.length()) name = "nichts";
+  if (!name.length()) name = "nothing";
 
   String p = "{";
   p += "\"presence\":\"" + String(presence ? "ON" : "OFF") + "\"";
+  p += ",\"motion\":\""  + String(motion   ? "ON" : "OFF") + "\"";
   p += ",\"enabled\":\""  + String(enabled ? "on" : "off") + "\"";
   p += ",\"volume\":"     + String(vol);
   p += ",\"distance\":"   + String(dist);
   p += ",\"playing\":\""  + jsonEscape(name) + "\"";
-  p += ",\"set\":\""      + jsonEscape(String(gCfg.soundSet[0] ? gCfg.soundSet : "Wurzel")) + "\"";
+  p += ",\"set\":\""      + jsonEscape(String(gCfg.soundSet[0] ? gCfg.soundSet : "Root")) + "\"";
 
+  // Nur senden, wenn wirklich ein Messwert vorliegt. Fehlt das Feld, zeigt
+  // Home Assistant "unbekannt", statt eine 0 als echte Messung zu speichern.
   if (gCfg.dhtEnabled && gDht.valid()) {
     p += ",\"temperature\":" + String(dhtTempCorrected(), 1);
     p += ",\"humidity\":"    + String(gDht.humidity(), 0);

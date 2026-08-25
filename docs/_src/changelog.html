@@ -5,6 +5,33 @@
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
 
+  <h2 id="v152">1.5.2</h2>
+  <ul>
+    <li><b>Ambient mode has its own signal.</b> Playback still triggers on movement only.
+        Ambient now holds while somebody is in the room, moving or not. Before, the sound
+        faded out as soon as a person stood still.</li>
+    <li><b>Two presence entities in Home Assistant.</b> <code>_presence</code> is occupancy,
+        the new <code>_motion</code> is movement. <code>unique_id</code>s are unchanged, so
+        existing entities are kept. Automations that want movement only need to move to
+        <code>_motion</code>.</li>
+    <li><b>Play and Stop buttons plus a sound set selector</b> in Home Assistant.</li>
+    <li><b>Advanced toggle</b> in the dashboard header. Off by default, hides eleven cards
+        that normal operation does not need.</li>
+    <li><b>Update dialog.</b> Both versions, release date, size and the release notes from
+        GitHub. Waits through the restart and reports the running version.</li>
+    <li><b>Rollback after a self-update.</b> The new firmware has two minutes to reach WiFi.
+        If it cannot, the box boots the previous partition again.</li>
+    <li>Fixed: the climate sensor never reached Home Assistant. Discovery required a valid
+        reading, which is not there yet when MQTT connects.</li>
+    <li>Fixed: the updater picked the first <code>.bin</code> in a release. Now it looks for
+        <code>-app.bin</code>, so the bootloader can never land in the OTA slot.</li>
+    <li>Temperature and humidity as tiles on the status tab.</li>
+    <li>Auto-calibration reports the sensor firmware it actually read instead of guessing,
+        and the button is disabled below V2.04.</li>
+    <li>Language switch inside the setup wizard. It used to be covered by the dialog.</li>
+    <li>Remaining German strings in the updater, the MQTT state and the status tiles.</li>
+  </ul>
+
   <h2 id="v151">1.5.1</h2>
   <ul>
     <li><b>Documentation site rewritten.</b> The build guide is part of the site now,

@@ -40,6 +40,13 @@ const char *updateMessage();
 const char *updateLatestVersion();   // leer, solange nichts gefunden wurde
 uint8_t     updateProgress();        // 0..100 waehrend des Ladens
 
+// Angaben aus dem gefundenen Release. Leer bzw. 0, solange nichts gefunden
+// wurde. Der Text ist gekuerzt - er soll im Dialog lesbar sein, nicht
+// vollstaendig.
+const char *updateNotes();           // Release-Text, auf 600 Zeichen gekappt
+const char *updateDate();            // "2026-08-25"
+uint32_t    updateSize();            // Bytes der .bin-Datei
+
 // Vergleicht "1.4.0" mit "1.10.2" richtig - also zahlenweise, nicht als Text.
 // Rueckgabe: <0 a aelter, 0 gleich, >0 a neuer.
 int         versionCompare(const char *a, const char *b);

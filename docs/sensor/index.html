@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.1</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.2</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -120,6 +120,23 @@
     <figcaption>Nine zones of 75 cm. Max gate 3 limits attention to 2.25 m.
       </figcaption>
   </figure>
+  <h2 id="signals">Two signals</h2>
+
+  <p>The sensor reports moving and stationary targets separately. The box uses them for
+     different things.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Signal</th><th>Means</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td><b>Moving</b></td><td class="note">Something in the room moves</td>
+            <td class="note">Starts one playback. Distance does not trigger anything on its own.</td></tr>
+        <tr><td><b>Moving or stationary</b></td><td class="note">Someone is in the room, moving or not</td>
+            <td class="note">Holds ambient mode. The sound keeps running while a person sits still.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
 
   <h2 id="settings">The settings</h2>
 

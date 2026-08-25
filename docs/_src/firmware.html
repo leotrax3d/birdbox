@@ -85,6 +85,11 @@
   <p>With <b>Check for updates</b> on, the box queries GitHub once a day and reports a newer
      release in the dashboard.</p>
 
+  <p><b>System → Manage updates</b> opens a dialog with both versions, release date, download
+     size and the release notes from GitHub. Install writes the image, the box restarts, and
+     the dialog waits until it answers again and reports the running version. A dot on the
+     System tab marks a waiting update.</p>
+
   <div class="note-box warn">
     <span class="tag">Installing is off by default</span>
     <p>The connection is encrypted but the certificate is not verified. Anyone intercepting
@@ -105,8 +110,17 @@
     </table>
   </div>
 
-  <p>A release needs <code>birdbox-app.bin</code> attached. The update is written to the second
+  <p>A release needs a <code>-app.bin</code> asset. That suffix is what the box looks for, so the
+     bootloader and partition files in the same release are never mistaken for the firmware.
+     The update is written to the second
      OTA slot, so a failed download leaves the running firmware intact.</p>
+
+  <h3 id="rollback">Rollback</h3>
+
+  <p>After a self-update the new firmware has two minutes to reach WiFi. If it cannot, the box
+     boots the previous partition again. It is skipped when no WiFi is configured, since then
+     there is nothing to prove. A firmware that boots and connects but is broken elsewhere is
+     not covered.</p>
 
   <h3 id="recovery">Factory reset</h3>
 

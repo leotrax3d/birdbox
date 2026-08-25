@@ -41,6 +41,7 @@ volatile unsigned long gRebootAt       = 0;
 // Vom Hauptprogramm bereitgestellt (birdbox.ino)
 extern unsigned long   gLastPlayEnd;
 extern volatile bool   gPresenceNow;
+extern volatile bool   gOccupiedNow;
 extern uint16_t        gLastTriggerDist;
 
 // Auto-Kalibrierung des Sensors, Ablauf siehe birdbox.ino
@@ -216,6 +217,7 @@ static String statusJson() {
   o += ",\"time\":\"" + timeString() + "\"";
 
   o += ",\"presence\":" + String(gPresenceNow ? "true" : "false");
+  o += ",\"occupied\":" + String(gOccupiedNow ? "true" : "false");
   o += ",\"moving\":"   + String((uart && ok) ? (gRadar.movingDetected() ? "true" : "false") : "false");
   o += ",\"movDist\":"     + String((uart && ok) ? gRadar.movingDistance() : 0);
   o += ",\"movEnergy\":"   + String((uart && ok) ? gRadar.movingEnergy() : 0);
@@ -400,6 +402,7 @@ static String selftestJson() {
   o += ",\"radarUart\":" + String(gCfg.radarUart ? "true" : "false");
   o += ",\"radarOk\":"   + String(gRadar.isConnected() ? "true" : "false");
   o += ",\"radarFw\":\"" + String(gRadar.firmware) + "\"";
+  o += ",\"radarCalibOk\":" + String(gRadar.supportsAutoThreshold() ? "true" : "false");
   o += ",\"radarOut\":"  + String(digitalRead(RADAR_OUT) == HIGH ? "true" : "false");
   o += ",\"calib\":"     + String(gCalibState);
   o += ",\"calibLeft\":" + String(gCalibLeft);
@@ -783,7 +786,7 @@ void webBegin() {
   // ---------- Sensor ----------
   server.on("/api/radar/read", HTTP_POST, []() {
     if (needAuth()) return;
-    if (!gCfg.radarUart) { sendText(409, "UART ist deaktiviert"); return; }
+    if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     if (!gRadar.readConfiguration()) { sendText(504, "Sensor antwortet nicht"); return; }
 
     gCfg.maxMovingGate = gRadar.cfgMaxMovingGate;
@@ -800,7 +803,7 @@ void webBegin() {
 
   server.on("/api/radar/write", HTTP_POST, []() {
     if (needAuth()) return;
-    if (!gCfg.radarUart) { sendText(409, "UART ist deaktiviert"); return; }
+    if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
 
     gCfg.maxMovingGate = clamp8(paramL("maxMovingGate", gCfg.maxMovingGate), 2, 8);
     gCfg.maxStillGate  = clamp8(paramL("maxStillGate",  gCfg.maxStillGate),  2, 8);
@@ -844,16 +847,34 @@ void webBegin() {
     sendText(200, "ok");
   });
 
+  /* Der Update-Dialog holt die Beschreibung einmal beim Oeffnen. Sie gehoert
+     nicht in den Status, der alle zwei Sekunden laeuft - 600 Zeichen bei
+     jedem Durchlauf waeren reine Verschwendung. */
+  server.on("/api/update/info", HTTP_GET, []() {
+    if (needAuth()) return;
+    String o = "{";
+    o += "\"state\":"    + String((int)updateStatus());
+    o += ",\"have\":\""  + String(FW_VERSION_STR) + "\"";
+    o += ",\"latest\":\"" + jsonEscape(String(updateLatestVersion())) + "\"";
+    o += ",\"date\":\""   + jsonEscape(String(updateDate())) + "\"";
+    o += ",\"size\":"     + String(updateSize());
+    o += ",\"repo\":\""   + jsonEscape(String(gCfg.updateRepo[0] ? gCfg.updateRepo : "leotrax3d/birdbox")) + "\"";
+    o += ",\"notes\":\""  + jsonEscape(String(updateNotes())) + "\"";
+    o += ",\"msg\":\""    + jsonEscape(String(updateMessage())) + "\"";
+    o += "}";
+    server.send(200, "application/json", o);
+  });
+
   server.on("/api/update/install", HTTP_POST, []() {
     if (needAuth()) return;
-    if (updateStatus() != UPD_AVAILABLE) { sendText(409, "Keine neuere Version bereit"); return; }
+    if (updateStatus() != UPD_AVAILABLE) { sendText(409, "No newer version ready"); return; }
     updateRequestInstall();
     sendText(200, "ok");
   });
 
   server.on("/api/radar/calib", HTTP_POST, []() {
     if (needAuth()) return;
-    if (!gCfg.radarUart) { sendText(409, "UART ist deaktiviert"); return; }
+    if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     uint8_t secs = clamp8(paramL("seconds", 10), 5, 60);
     if (!radarCalibBegin(secs)) { sendText(504, gCalibMsg); return; }
     sendText(200, "ok");
@@ -861,7 +882,7 @@ void webBegin() {
 
   server.on("/api/radar/eng", HTTP_POST, []() {
     if (needAuth()) return;
-    if (!gCfg.radarUart) { sendText(409, "UART ist deaktiviert"); return; }
+    if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     bool ok = gRadar.setEngineeringMode(paramB("on", false));
     sendText(ok ? 200 : 504, ok ? "ok" : "Sensor antwortet nicht");
   });

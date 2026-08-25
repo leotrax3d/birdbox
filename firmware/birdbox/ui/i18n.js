@@ -200,6 +200,27 @@ var EN = {
 "Unterordner auf der Karte. Wurzelverzeichnis = alle Dateien direkt darauf.":"Subfolder on the card. Root directory = all files directly on it.",
 "Verschlüsselt, aber ohne Zertifikatsprüfung. Deshalb ist <b>Suchen</b> an und <b>Installieren</b> aus.":"Encrypted, but the certificate is not verified. That is why <b>check</b> is on and <b>install</b> is off.",
 "warte…":"waiting…",
+
+/* --- ergaenzt in 1.5.2 --- */
+"Bewegung cm":"Moving cm", "Ruhend cm":"Still cm",
+"Energie Bew.":"Moving signal", "Energie Ruhe":"Still signal",
+"Temperatur":"Temperature", "Luftfeuchte":"Humidity",
+"antwortet nicht":"not answering", "nicht angeschlossen":"not connected",
+"Erweiterte Einstellungen ein- und ausblenden":"Show or hide advanced settings",
+"Updates verwalten":"Manage updates", "Update verfügbar":"Update available",
+"Kein Update":"No update", "Sucht":"Checking", "Fertig":"Done",
+"Fehlgeschlagen":"Failed", "Wird installiert":"Installing", "Startet neu":"Restarting",
+"Installieren":"Install", "Nochmal suchen":"Check again", "Schließen":"Close",
+"installiert":"installed", "neu":"new", "Datum":"Date", "Größe":"Size",
+"auf GitHub":"on GitHub", "Version":"Version", "läuft.":"is running.",
+"Frage bei GitHub nach…":"Asking GitHub…",
+"Box antwortet nicht":"Box is not answering",
+"Keine Beschreibung im Release":"No description in the release",
+"Nicht ausschalten. Die Box startet danach von selbst neu.":"Do not power off. The box restarts by itself.",
+"Warte, bis die Box wieder antwortet…":"Waiting for the box to answer again…",
+"Die alte Firmware läuft unverändert weiter.":"The old firmware keeps running unchanged.",
+"Die Box meldet sich nicht zurück. Strom aus und wieder an, dann Seite neu laden.":"The box did not come back. Power cycle it, then reload this page.",
+"Verschlüsselt geladen, aber das Zertifikat wird nicht geprüft. Nur im eigenen Netz installieren.":"Downloaded encrypted, but the certificate is not verified. Install on your own network only.",
 };
 
 function t(s) {
@@ -215,10 +236,12 @@ function applyLang(root) {
   document.documentElement.lang = LANG;
   var sw = document.getElementById("langSw");
   if (sw) sw.textContent = (LANG === "de") ? "EN" : "DE";
+  var wsw = document.getElementById("wizLang");
+  if (wsw) wsw.textContent = (LANG === "de") ? "EN" : "DE";
   if (LANG !== "en") return;
 
   var scope = root || document;
-  var sel = "h2, h3, .hint, .note, button, option, caption, label, legend, .t1, .t2";
+  var sel = "h2, h3, .hint, .note, button, option, caption, label, legend, .t1, .t2, .stat span";
   scope.querySelectorAll(sel).forEach(function (el) {
     if (el.dataset.i18n === "1") return;
 

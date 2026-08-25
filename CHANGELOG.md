@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.5.2
+
+- **Ambient mode has its own signal.** Playback still triggers on movement only.
+  Ambient now holds while somebody is in the room, moving or not. Before, the sound
+  faded out as soon as a person stood still.
+- **Two presence entities in Home Assistant.** `_presence` is occupancy, the new
+  `_motion` is movement. `unique_id`s are unchanged, so existing entities are kept.
+  Automations that want movement only should move to `_motion`.
+- **Play and Stop buttons plus a sound set selector** in Home Assistant.
+- **Advanced toggle** in the dashboard header. Off by default, hides eleven cards that
+  normal operation does not need. Visual only, the settings stay active.
+- **Update dialog.** Both versions, release date, download size and the release notes
+  from GitHub. Waits through the restart and reports the running version. A dot on the
+  System tab marks a waiting update.
+- **Rollback after a self-update.** The new firmware has two minutes to reach WiFi. If
+  it cannot, the box boots the previous partition again. Skipped when no WiFi is
+  configured, since then there is nothing to prove.
+- Fixed: the climate sensor never reached Home Assistant. Discovery required a valid
+  reading, which is not there yet when MQTT connects.
+- Fixed: the updater picked the first `.bin` in a release. Now `-app.bin` wins, so the
+  bootloader can never land in the OTA slot.
+- Temperature and humidity as tiles on the status tab.
+- Auto-calibration reports the sensor firmware it actually read instead of guessing,
+  and the button is disabled below V2.04.
+- Language switch inside the setup wizard. It used to be covered by the dialog.
+- Remaining German strings in the updater, the MQTT state and the status tiles.
+
+
 ## 1.5.1
 
 - **Documentation site rewritten.** The build guide is no longer a separate HTML file
