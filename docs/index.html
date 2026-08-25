@@ -6,9 +6,9 @@
 <title>birdbox — flash it from your browser</title>
 <meta name="description" content="A presence-triggered birdsong box on an ESP32. Plug it in, press install, done — no toolchain, no libraries.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- Schriften liegen im Repo, nicht bei Google: sonst wandert die IP jedes
+     Besuchers an einen Server in den USA. -->
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{
   --bg:#f5f7f0; --panel:#ffffff; --panel2:#ecefe4; --line:#dbe0d0;
@@ -115,6 +115,7 @@ td.n{color:var(--ink2)}
 footer{margin-top:66px;padding:26px 0 44px;border-top:1px solid var(--line);
   color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
 footer a{color:var(--ink2)}
+footer .legal{flex-basis:100%;color:var(--dim);font-size:13px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -283,10 +284,16 @@ footer a{color:var(--ink2)}
   <span>·</span>
   <a href="https://github.com/leotrax3d/birdbox/blob/main/CHANGELOG.md">Changelog</a>
   <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12.5px">v1.4.0</span>
+  <span class="legal">
+    <a href="https://leotrax3d.dev/impressum.html">Impressum</a> ·
+    <a href="https://leotrax3d.dev/datenschutzerklaerung.html">Datenschutzerklärung</a>
+  </span>
 </footer>
 
 </div>
 
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js"></script>
+<!-- esp-web-tools liegt ebenfalls im Repo. Die Seite laedt damit nichts von
+     fremden Servern nach - kein CDN, keine Schriften, kein Tracking. -->
+<script type="module" src="esp-web-tools/install-button.js"></script>
 </body>
 </html>

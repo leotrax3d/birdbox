@@ -127,6 +127,10 @@ docs/                 build guide and firmware notes
 
 MIT — see [LICENSE](LICENSE).
 
+The project page bundles esp-web-tools (Apache-2.0) and the web fonts rather than
+loading them from a CDN, so visiting it contacts no third-party server. See
+[THIRD-PARTY.md](THIRD-PARTY.md).
+
 ## Cutting a release
 
 The web installer serves the binaries from `docs/firmware/`. To refresh them:
