@@ -1,0 +1,47 @@
+# Changelog
+
+## 1.4.0
+
+- **Climate sensor**: optional DHT11 or DHT22 on GPIO 4. The driver detects which of
+  the two is connected at runtime — both speak the same one-wire protocol and differ
+  only in how the five data bytes are interpreted. Configurable read interval and a
+  temperature offset, because a sensor inside the case reads a degree or two high.
+- **Much more over MQTT**: moving and stationary presence as separate binary sensors,
+  both distances, both signal energies, trigger and playback counters, WiFi signal,
+  the active sound set, and volume as a `number` slider rather than a read-only value.
+- **Home Assistant device triggers**: `presence_on`, `presence_off`, `play_start`,
+  `play_end`, `duet_reply` are announced through discovery and appear directly in the
+  automation editor under *When*. Published without the retain flag, so restarting
+  Home Assistant does not replay old events.
+- Both additions can be switched off individually (*System → MQTT*).
+
+## 1.3.0
+
+- **Maximum play duration** (`maxPlaySec`). The fade-out counts towards it rather than
+  being appended, so the box is never audible longer than the number says. In ambient
+  mode it limits the whole run, not each file.
+- Reworked the playback timing card into a live timeline showing fade-in, call,
+  fade-out and cooldown in proportion, with a plain-language summary above it.
+- Fixed: `playerStop()` restarted the fade-out timer on every call, so a repeatedly
+  requested stop never finished fading.
+
+## 1.2.0
+
+- **Auto-calibration** of the radar. The LD2410 measures the empty room and derives its
+  own per-gate thresholds (command `0x000B`, progress polled via `0x001B`). Runs from
+  the main loop so the web server stays responsive. Requires sensor firmware V2.04+.
+- **Ambient mode**: continuous sound while someone is present, fading out when they
+  leave. Loops one chosen file, or picks a new one each round.
+- **Duet**: two boxes on a shared MQTT topic answer each other. Only the triggered box
+  announces itself, so replies cannot cascade.
+- **Settings migration**: new fields are appended to the end of the stored struct and an
+  older blob is adopted as a prefix. Updating no longer wipes the WiFi credentials.
+
+## 1.1.1
+
+- mDNS re-registration after a WiFi reconnect.
+
+## 1.1.0
+
+- First release with the self-written WAV player, replacing ESP32-audioI2S. Drops the
+  external library entirely and brings the sketch back under the 1.25 MB OTA partition.

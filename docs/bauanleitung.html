@@ -1,0 +1,1837 @@
+<title>Zwitscherbox bauen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --bg:#EDF0F3;
+  --surface:#FFFFFF;
+  --surface-2:#F4F6F8;
+  --line:#D3DAE1;
+  --line-soft:#E3E8ED;
+  --ink:#161C23;
+  --ink-2:#4A5661;
+  --ink-3:#6E7C88;
+
+  --v5:#B93D2B;      /* 5 V        */
+  --v33:#B77518;     /* 3,3 V      */
+  --gnd:#5D6B78;     /* Masse      */
+  --i2s:#1F7268;     /* I2S Audio  */
+  --spi:#255E96;     /* SPI SD     */
+  --uart:#6B4594;    /* Sensor     */
+  --warn:#9A5B00;
+  --warn-bg:#FDF3E2;
+  --warn-line:#E8C68A;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161A;
+    --surface:#191E24;
+    --surface-2:#1F252C;
+    --line:#2E3841;
+    --line-soft:#252D35;
+    --ink:#E6EBF0;
+    --ink-2:#A9B6C2;
+    --ink-3:#8593A0;
+
+    --v5:#E8705C;
+    --v33:#E0A24C;
+    --gnd:#93A2AF;
+    --i2s:#46B3A5;
+    --spi:#5D9BD9;
+    --uart:#AE85D6;
+    --warn:#E8B15E;
+    --warn-bg:#2A2114;
+    --warn-line:#5A4520;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161A;
+  --surface:#191E24;
+  --surface-2:#1F252C;
+  --line:#2E3841;
+  --line-soft:#252D35;
+  --ink:#E6EBF0;
+  --ink-2:#A9B6C2;
+  --ink-3:#8593A0;
+
+  --v5:#E8705C;
+  --v33:#E0A24C;
+  --gnd:#93A2AF;
+  --i2s:#46B3A5;
+  --spi:#5D9BD9;
+  --uart:#AE85D6;
+  --warn:#E8B15E;
+  --warn-bg:#2A2114;
+  --warn-line:#5A4520;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:16px/1.6 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:38px 22px 80px}
+
+/* ---------- Kopf ---------- */
+.masthead{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;
+  padding-bottom:20px;margin-bottom:28px;
+  border-bottom:2px solid var(--ink);
+}
+.masthead h1{
+  font-family:"IBM Plex Sans Condensed",sans-serif;
+  font-weight:700;font-size:clamp(30px,5.5vw,46px);
+  line-height:1.02;letter-spacing:-.015em;margin:0;text-wrap:balance;
+}
+.masthead p{margin:0;color:var(--ink-2);font-size:15px;max-width:46ch}
+.stamp{
+  margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:12px;
+  color:var(--ink-3);text-align:right;line-height:1.5;white-space:nowrap;
+}
+
+/* ---------- Bausteine ---------- */
+section{margin-bottom:44px}
+h2{
+  font-family:"IBM Plex Sans Condensed",sans-serif;
+  font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.13em;
+  color:var(--ink-3);margin:0 0 4px;
+}
+h2 + .lede{margin:0 0 18px;font-size:20px;font-weight:500;color:var(--ink);max-width:60ch;text-wrap:balance}
+p{max-width:68ch}
+
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:6px;
+  padding:20px;
+}
+figure{margin:0}
+.scroller{overflow-x:auto;padding-bottom:6px}
+svg{display:block;max-width:100%;height:auto;min-width:640px}
+figcaption{
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft);
+  font-size:13.5px;color:var(--ink-2);max-width:76ch;
+}
+
+/* ---------- Legende ---------- */
+.legend{
+  display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 18px;padding:0;list-style:none;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;
+}
+.legend li{display:flex;align-items:center;gap:7px;color:var(--ink-2)}
+.legend i{width:16px;height:3px;border-radius:2px;flex:0 0 auto}
+
+/* ---------- Tabellen ---------- */
+.tables{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+table{width:100%;border-collapse:collapse;font-size:14px}
+caption{
+  text-align:left;font-family:"IBM Plex Sans Condensed",sans-serif;
+  font-weight:600;font-size:17px;letter-spacing:.01em;
+  padding-bottom:9px;color:var(--ink);
+}
+caption span{display:block;font-family:"IBM Plex Sans",sans-serif;font-weight:400;
+  font-size:12.5px;color:var(--ink-3);letter-spacing:0}
+th{
+  text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--ink-3);font-weight:600;padding:0 8px 6px 0;border-bottom:1px solid var(--line);
+}
+td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tr:last-child td{border-bottom:none}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:500}
+td.note{color:var(--ink-2);font-size:13px}
+.swatch{
+  display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;
+  vertical-align:baseline;
+}
+
+/* ---------- Warnkasten ---------- */
+.alert{
+  background:var(--warn-bg);border:1px solid var(--warn-line);border-left:4px solid var(--warn);
+  border-radius:0 6px 6px 0;padding:16px 18px;margin:0 0 26px;
+}
+.alert h3{
+  margin:0 0 6px;font-family:"IBM Plex Sans Condensed",sans-serif;
+  font-size:17px;font-weight:600;color:var(--warn);
+}
+.alert p{margin:0;font-size:14.5px;color:var(--ink-2)}
+.alert p + p{margin-top:8px}
+
+/* ---------- Prüfliste ---------- */
+ol.checks{counter-reset:c;list-style:none;margin:0;padding:0;
+  display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+ol.checks li{
+  counter-increment:c;position:relative;padding:14px 16px 14px 46px;
+  background:var(--surface);border:1px solid var(--line);border-radius:6px;
+  font-size:14px;color:var(--ink-2);
+}
+ol.checks li::before{
+  content:counter(c);position:absolute;left:16px;top:13px;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  color:var(--ink-3);
+}
+ol.checks b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px;font-size:14.5px}
+
+.foot{
+  margin-top:52px;padding-top:16px;border-top:1px solid var(--line);
+  font-size:13px;color:var(--ink-3);
+}
+
+/* ---------- Fortschritt ---------- */
+.progress{
+  position:sticky;top:0;z-index:20;
+  margin:26px -22px 0;padding:12px 22px;
+  background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+}
+.bar{flex:1 1 180px;height:8px;border-radius:99px;background:var(--line-soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--i2s);transition:width .25s ease}
+.progress .num{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.progress button{
+  font:12px/1 "IBM Plex Mono",monospace;
+  background:none;border:1px solid var(--line);color:var(--ink-3);
+  border-radius:6px;padding:6px 10px;cursor:pointer;
+}
+.progress button:hover{color:var(--ink);border-color:var(--ink-3)}
+
+/* ---------- Inhaltsverzeichnis ---------- */
+nav.toc{
+  margin:28px 0 44px;padding:18px 20px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
+}
+nav.toc h3{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;font-weight:600;
+}
+nav.toc ol{margin:0;padding:0;list-style:none;display:grid;gap:2px;
+  grid-template-columns:repeat(auto-fill,minmax(248px,1fr))}
+nav.toc a{
+  display:flex;gap:10px;align-items:baseline;padding:5px 6px;border-radius:6px;
+  color:var(--ink);text-decoration:none;font-size:14.5px;
+}
+nav.toc a:hover{background:var(--surface-2)}
+nav.toc a b{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-3);
+  font-weight:500;min-width:1.6em;
+}
+
+/* ---------- Phasen ---------- */
+.phase{margin-bottom:56px;scroll-margin-top:74px}
+.phase-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:4px}
+.phase-num{
+  flex:none;width:46px;height:46px;border-radius:12px;
+  background:var(--ink);color:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:18px;
+}
+.phase h2{
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;
+  font-size:clamp(22px,3.4vw,30px);letter-spacing:-.01em;line-height:1.15;
+  text-transform:none;color:var(--ink);
+  margin:3px 0 2px;text-wrap:balance;
+}
+.phase-sub{color:var(--ink-3);font-size:14px;margin:0}
+.phase-body{border-left:2px solid var(--line-soft);margin-left:23px;padding:16px 0 0 39px}
+@media (max-width:640px){
+  .phase-body{border-left:none;margin-left:0;padding-left:0}
+}
+.phase-body h3{
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;
+  font-size:19px;margin:30px 0 8px;letter-spacing:-.005em;color:var(--ink);
+}
+.phase-body h3:first-child{margin-top:0}
+.phase-body .alert h3{margin:0 0 6px;font-size:17px;color:var(--warn)}
+.phase-body .tip h3{margin:0 0 6px;font-size:16px;color:inherit}
+.phase-body .alert p,.phase-body .panel p{max-width:none}
+.phase-body p{margin:0 0 14px;max-width:66ch;color:var(--ink-2);font-size:15.5px}
+.phase-body ul,.phase-body ol{margin:0 0 16px;padding-left:22px;max-width:66ch;
+  color:var(--ink-2);font-size:15.5px}
+.phase-body li{margin:0 0 7px}
+.phase-body b{color:var(--ink)}
+.phase-body pre{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:13px 15px;overflow-x:auto;margin:0 0 16px;
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.6;color:var(--ink-2);
+}
+.phase-body pre code{background:none;border:none;padding:0;font-size:inherit}
+
+/* ---------- Checklisten ---------- */
+ul.todo{list-style:none;padding:0;margin:0 0 18px;max-width:66ch;
+  border-top:1px solid var(--line-soft)}
+ul.todo li{
+  display:flex;gap:11px;align-items:flex-start;margin:0;
+  padding:9px 4px;border-bottom:1px solid var(--line-soft);font-size:15px;
+}
+ul.todo input{
+  flex:none;margin:4px 0 0;width:17px;height:17px;accent-color:var(--i2s);cursor:pointer;
+}
+ul.todo label{cursor:pointer;color:var(--ink-2)}
+ul.todo li:has(input:checked) label{color:var(--ink-3);text-decoration:line-through}
+ul.todo .why{display:block;color:var(--ink-3);font-size:13.5px;text-decoration:none!important}
+
+/* ---------- Hinweiskästen ---------- */
+.tip{
+  border:1px solid var(--line);border-left:3px solid var(--ink-3);
+  background:var(--surface);border-radius:0 10px 10px 0;
+  padding:13px 16px;margin:0 0 18px;font-size:14.5px;max-width:66ch;color:var(--ink-2);
+}
+.tip.warn{border-color:var(--warn-line);border-left-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
+.tip.stop{border-color:var(--stop-line);border-left-color:var(--stop);background:var(--stop-bg);color:var(--stop)}
+.tip p{margin:0;max-width:none;color:inherit;font-size:inherit}
+.tip p + p{margin-top:8px}
+.tip .tag{
+  display:block;font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;opacity:.85;font-weight:600;
+}
+.tip b{color:inherit;font-weight:600}
+
+/* ---------- Figuren ---------- */
+figure.fig{margin:22px 0;padding:0}
+figure.fig svg{
+  display:block;width:100%;max-width:100%;height:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
+}
+figure.fig figcaption{font-size:13.5px;color:var(--ink-3);margin-top:9px;max-width:66ch}
+
+.kit{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.kit li{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 10px;
+}
+.dur{font-family:"IBM Plex Mono",monospace;font-size:12px}
+:focus-visible{outline:2px solid var(--spi);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <div>
+    <h1>Zwitscherbox&nbsp;bauen</h1>
+    <p>Von den Einzelteilen bis zur fertigen Box, in zwölf Phasen. Erst stecken und
+       testen, dann löten — jede Phase endet mit einer Prüfung.</p>
+  </div>
+  <div class="stamp">2 Abende · Netzbetrieb 5 V / 2 A<br>Firmware 1.1.1</div>
+</header>
+
+<div class="progress">
+  <div class="bar"><i id="barfill"></i></div>
+  <span class="num" id="barnum">0 von 0 erledigt</span>
+  <button type="button" id="resetChecks">zurücksetzen</button>
+</div>
+
+<nav class="toc">
+  <h3>Die zwölf Phasen</h3>
+  <ol>
+    <li><a href="#p1"><b>01</b> Teile ausbreiten und prüfen</a></li>
+    <li><a href="#p2"><b>02</b> Sounds auf die SD-Karte</a></li>
+    <li><a href="#p3"><b>03</b> Arduino IDE einrichten</a></li>
+    <li><a href="#p4"><b>04</b> Firmware aufspielen</a></li>
+    <li><a href="#p5"><b>05</b> Auf dem Breadboard stecken</a></li>
+    <li><a href="#p6"><b>06</b> Erster Start, WLAN einrichten</a></li>
+    <li><a href="#p7"><b>07</b> Der Einrichtungsassistent</a></li>
+    <li><a href="#p8"><b>08</b> Sensor auf Reichweite trimmen</a></li>
+    <li><a href="#p9"><b>09</b> Stromversorgung bauen</a></li>
+    <li><a href="#p10"><b>10</b> Auf Lochraster löten</a></li>
+    <li><a href="#p11"><b>11</b> Ins Gehäuse einbauen</a></li>
+    <li><a href="#p12"><b>12</b> An Home Assistant anbinden</a></li>
+  </ol>
+</nav>
+
+<figure class="fig" style="margin-bottom:44px">
+  <svg viewBox="0 0 900 250" role="img" aria-label="Signalweg: der Radarsensor meldet Präsenz an den ESP32, dieser liest eine WAV-Datei von der SD-Karte, schickt sie als I2S-Datenstrom an den Verstärker und weiter an den Lautsprecher.">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+      </marker>
+    </defs>
+    <g font-family="IBM Plex Sans, sans-serif">
+      <g color="#6B4594">
+        <rect x="26" y="72" width="132" height="70" rx="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="92" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">LD2410C</text>
+        <text x="92" y="118" text-anchor="middle" font-size="11" fill="currentColor" opacity=".85">24-GHz-Radar</text>
+        <text x="92" y="134" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">sieht durch die Wand</text>
+      </g>
+      <rect x="330" y="52" width="170" height="110" rx="9" fill="none" stroke="currentColor" stroke-width="2"/>
+      <text x="415" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">ESP32</text>
+      <text x="415" y="104" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">entscheidet, ob</text>
+      <text x="415" y="119" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">gespielt wird</text>
+      <text x="415" y="141" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">Sperrzeit · Nachtruhe · Fade</text>
+      <g color="#255E96">
+        <rect x="330" y="188" width="170" height="44" rx="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="415" y="207" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">microSD</text>
+        <text x="415" y="222" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">WAV-Dateien</text>
+      </g>
+      <g color="#1F7268">
+        <rect x="590" y="72" width="126" height="70" rx="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="653" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">MAX98357A</text>
+        <text x="653" y="118" text-anchor="middle" font-size="11" fill="currentColor" opacity=".85">Verstärker</text>
+        <text x="653" y="134" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">3 W mono</text>
+      </g>
+      <g color="#1F7268">
+        <path d="M796 92 L820 92 L846 72 L846 142 L820 122 L796 122 z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M856 88 q10 19 0 38" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>
+        <path d="M866 78 q16 29 0 58" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+        <text x="836" y="166" text-anchor="middle" font-size="11" fill="currentColor">Lautsprecher</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+        <line x1="160" y1="107" x2="322" y2="107"/>
+        <line x1="502" y1="107" x2="584" y2="107"/>
+        <line x1="722" y1="107" x2="790" y2="107"/>
+        <line x1="415" y1="186" x2="415" y2="168"/>
+      </g>
+      <g font-size="10.5" fill="currentColor" opacity=".75" text-anchor="middle">
+        <text x="241" y="98">Präsenz + Distanz</text>
+        <text x="241" y="122" font-family="IBM Plex Mono, monospace" opacity=".8">UART · OUT-Pin</text>
+        <text x="543" y="98">Audiodaten</text>
+        <text x="543" y="122" font-family="IBM Plex Mono, monospace" opacity=".8">I2S</text>
+        <text x="756" y="98">analog</text>
+        <text x="474" y="180" text-anchor="start" font-family="IBM Plex Mono, monospace" opacity=".8">SPI</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.5" fill="none" opacity=".5">
+        <path d="M392 36 q23 -22 46 0"/>
+        <path d="M401 46 q14 -13 28 0"/>
+        <circle cx="415" cy="52" r="2.4" fill="currentColor" stroke="none"/>
+      </g>
+      <text x="415" y="20" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".6">WLAN · Dashboard im Browser</text>
+    </g>
+  </svg>
+  <figcaption>Was am Ende passieren soll: Der Radar meldet, dass jemand davorsteht. Der ESP32 prüft Sperrzeit und Tagesplan, holt eine zufällige WAV-Datei von der SD-Karte und schiebt sie als I2S-Datenstrom in den Verstärker.</figcaption>
+</figure>
+
+<!-- ============ PHASE 1 ============ -->
+<section class="phase" id="p1">
+  <div class="phase-head">
+    <div class="phase-num">1</div>
+    <div>
+      <h2>Teile ausbreiten und prüfen</h2>
+      <p class="phase-sub"><span class="dur">15 Minuten</span> · noch kein Lötkolben</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Leg alles vor dir auf den Tisch und hak es ab. Ein fehlendes Bauteil merkst du
+       sonst genau dann, wenn du schon eine Stunde tief drin steckst.</p>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c1a"><label for="c1a">ESP32 DevKit V1, 38 Pins<span class="why">Die 30-Pin-Variante hat andere Pinabstände — diese Anleitung geht von 38 Pins aus.</span></label></li>
+      <li><input type="checkbox" id="c1b"><label for="c1b">MAX98357A Verstärker<span class="why">Prüf, ob die Stiftleiste schon eingelötet ist. Viele Module liefern sie lose bei.</span></label></li>
+      <li><input type="checkbox" id="c1c"><label for="c1c">microSD-Modul für SPI, 3,3 V</label></li>
+      <li><input type="checkbox" id="c1d"><label for="c1d">microSD-Karte, höchstens 32 GB<span class="why">Größere Karten lassen sich nicht als FAT32 formatieren.</span></label></li>
+      <li><input type="checkbox" id="c1e"><label for="c1e">HLK-LD2410C<span class="why">Die Seite mit dem Mäandermuster und ohne Bauteile ist die Antennenseite. Merk sie dir jetzt schon.</span></label></li>
+      <li><input type="checkbox" id="c1f"><label for="c1f">Lautsprecher 4 Ω / 3 W</label></li>
+      <li><input type="checkbox" id="c1g"><label for="c1g">Elko 1000 µF / 16 V und Kerko 100 nF<span class="why">Ohne die beiden startet der ESP32 beim ersten lauten Ton neu. Kein optionales Zubehör.</span></label></li>
+      <li><input type="checkbox" id="c1h"><label for="c1h">USB-Netzteil 5 V / 2 A, Einbaubuchse, Wippschalter KCD11</label></li>
+      <li><input type="checkbox" id="c1i"><label for="c1i">Breadboard, Dupont-Kabel, Multimeter<span class="why">Das Multimeter ist nicht optional — damit prüfst du vor dem ersten Einschalten auf Kurzschluss.</span></label></li>
+      <li><input type="checkbox" id="c1j"><label for="c1j">Für später: Lochraster 5×7 cm, Buchsenleisten, Lötkolben, Schrumpfschlauch</label></li>
+    </ul>
+
+    <div class="tip">
+      <span class="tag">Bevor du weitermachst</span>
+      <p>Steck das USB-Kabel an den ESP32 und schau, ob am Rechner ein neuer serieller Port
+         auftaucht. Ein reines <b>Ladekabel ohne Datenadern</b> ist der häufigste Grund, warum
+         später nichts hochlädt — und der ärgerlichste, weil man ewig woanders sucht.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 2 ============ -->
+<section class="phase" id="p2">
+  <div class="phase-head">
+    <div class="phase-num">2</div>
+    <div>
+      <h2>Sounds auf die SD-Karte</h2>
+      <p class="phase-sub"><span class="dur">30 Minuten</span> · am Rechner, ohne Hardware</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <h3>Aufnahmen holen</h3>
+    <p>Bei xeno-canto.org gibt es Vogelstimmen unter Creative-Commons-Lizenz. Filter nach
+       <code>q:A</code>, das sind die sauber aufgenommenen. Acht bis zwanzig Sekunden pro
+       Clip ist die richtige Länge — kürzer wirkt abgehackt, länger nervt.</p>
+
+    <h3>Ins richtige Format bringen</h3>
+    <p>Die Firmware spielt <b>ausschließlich WAV</b>, kein MP3. Das ist Absicht: ein
+       MP3-Decoder hätte den Flash des ESP32 gesprengt, ein WAV-Player passt in wenige
+       Kilobyte. Der Preis ist Platz auf der Karte, und den hast du reichlich.</p>
+
+    <div class="panel" style="margin-bottom:18px">
+      <table>
+        <caption>Was der Player akzeptiert<span>Alles andere lehnt er mit Fehlermeldung ab</span></caption>
+        <thead><tr><th>Muss</th><th>Wert</th><th>Warum</th></tr></thead>
+        <tbody>
+          <tr><td>Format</td><td><code>PCM</code></td><td class="note">Unkomprimiert. ADPCM oder Float geht nicht.</td></tr>
+          <tr><td>Auflösung</td><td><code>16 Bit</code></td><td class="note">8 Bit spielt er auch, klingt aber rauh</td></tr>
+          <tr><td>Kanäle</td><td><code>mono</code></td><td class="note">Der Lautsprecher ist einer. Stereo wäre nur die doppelte Dateigröße.</td></tr>
+          <tr><td>Samplerate</td><td><code>22050 Hz</code></td><td class="note">Reicht für Vogelstimmen und halbiert die Datenmenge gegenüber 44,1 kHz</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Mit ffmpeg auf einen Schlag, inklusive Lautheitsangleichung:</p>
+<pre><code>for f in *.mp3; do
+  ffmpeg -i "$f" -ac 1 -ar 22050 -c:a pcm_s16le -af loudnorm "${f%.mp3}.wav"
+done</code></pre>
+
+    <div class="tip warn">
+      <span class="tag">Größe im Blick behalten</span>
+      <p>Eine Minute in diesem Format sind rund 2,6 MB. Wenn eine deiner Dateien dreistellige
+         Megabyte hat, ist sie zu lang oder noch in 48 kHz Stereo — dann kürzen und neu
+         konvertieren.</p>
+    </div>
+
+    <h3>Auf die Karte</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c2a"><label for="c2a">Karte als <b>FAT32</b> formatieren<span class="why">exFAT und NTFS erkennt die Box nicht.</span></label></li>
+      <li><input type="checkbox" id="c2b"><label for="c2b">WAV-Dateien direkt ins Hauptverzeichnis, nicht in einen Unterordner</label></li>
+      <li><input type="checkbox" id="c2c"><label for="c2c">Namen kurz, ohne Umlaute, Leerzeichen oder Sonderzeichen<span class="why"><code>amsel1.wav</code> ist gut, <code>Amsel früh morgens.wav</code> macht Ärger.</span></label></li>
+      <li><input type="checkbox" id="c2d"><label for="c2d">Karte am Rechner auswerfen, bevor du sie abziehst</label></li>
+    </ul>
+
+    <div class="tip">
+      <p>Jahreszeiten-Sets kommen später. Wenn du magst, kannst du zusätzlich Ordner wie
+         <code>/fruehling</code> anlegen — die Box kann sie automatisch nach Datum umschalten.
+         Für den Aufbau reichen drei bis fünf Dateien im Hauptverzeichnis.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 3 ============ -->
+<section class="phase" id="p3">
+  <div class="phase-head">
+    <div class="phase-num">3</div>
+    <div>
+      <h2>Arduino IDE einrichten</h2>
+      <p class="phase-sub"><span class="dur">20 Minuten</span> · einmalig</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <ol>
+      <li><b>ESP32-Boards nachrüsten.</b> Unter <code>Datei → Voreinstellungen → Zusätzliche
+          Boardverwalter-URLs</code> diese Zeile eintragen:
+<pre><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></pre>
+          Danach unter <code>Werkzeuge → Board → Boardverwalter</code> nach <b>esp32</b> von
+          Espressif suchen und installieren. Das dauert einige Minuten.</li>
+      <li><b>Board wählen:</b> <code>ESP32 Arduino → ESP32 Dev Module</code></li>
+      <li><b>Einstellungen setzen</b> — die Tabelle abarbeiten.</li>
+    </ol>
+
+    <div class="panel" style="margin-bottom:18px">
+      <table>
+        <caption>Board-Einstellungen<span>Alles im Werkzeuge-Menü der Arduino IDE</span></caption>
+        <thead><tr><th>Einstellung</th><th>Wert</th><th>Warum</th></tr></thead>
+        <tbody>
+          <tr><td>Partition Scheme</td><td><code>Default 4MB with spiffs</code></td>
+              <td class="note">Zwei App-Bereiche à 1,25 MB. Die Firmware braucht rund 1,16 MB und kann sich später selbst über den Browser aktualisieren.</td></tr>
+          <tr><td>PSRAM</td><td><code>Disabled</code></td><td class="note">Das DevKit V1 hat keinen</td></tr>
+          <tr><td>Upload Speed</td><td><code>921600</code></td><td class="note">Bei Abbrüchen auf 115200 heruntergehen</td></tr>
+          <tr><td>Flash Frequency</td><td><code>80 MHz</code></td><td class="note">Standard</td></tr>
+          <tr><td>Port</td><td><code>der neu erschienene</code></td><td class="note">Unter Windows meist COM3 aufwärts</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip">
+      <span class="tag">Keine Bibliotheken nötig</span>
+      <p>Du musst <b>nichts</b> über den Bibliotheksverwalter nachinstallieren. Radartreiber,
+         WAV-Player, MQTT-Client und Weboberfläche stecken alle im Sketch-Ordner. Falls in
+         deinem <code>Documents/Arduino/libraries</code> noch alte Ordner namens
+         <code>Audio</code> oder <code>SD</code> liegen: raus damit, die stiften beim
+         Kompilieren nur Verwirrung.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 4 ============ -->
+<section class="phase" id="p4">
+  <div class="phase-head">
+    <div class="phase-num">4</div>
+    <div>
+      <h2>Firmware aufspielen</h2>
+      <p class="phase-sub"><span class="dur">10 Minuten</span> · nur der ESP32 am USB, sonst nichts</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Das kommt bewusst <b>vor</b> dem Verkabeln. Wenn der Upload jetzt klappt, weißt du:
+       Kabel, Treiber und IDE sind in Ordnung. Läuft später etwas nicht, liegt es an der
+       Verdrahtung — und du musst nicht zwei Fehlerquellen gleichzeitig auseinanderhalten.</p>
+
+    <ol>
+      <li>Ordner <code>Zwitscherbox</code> öffnen, darin <code>Zwitscherbox.ino</code>
+          doppelklicken. Die IDE öffnet alle Dateien als Reiter.</li>
+      <li>Auf <b>Hochladen</b> klicken.</li>
+      <li>Erscheint <code>Connecting……</code> und passiert nichts: <b>BOOT-Taste gedrückt
+          halten</b>, bis der Fortschrittsbalken losläuft.</li>
+      <li>Danach den <b>Seriellen Monitor</b> öffnen, auf <b>115200 Baud</b> stellen und den
+          Reset-Knopf drücken.</li>
+    </ol>
+
+    <p>Im Monitor muss stehen:</p>
+<pre><code>=== Zwitscherbox startet ===
+[log] FEHLER: SD-Karte nicht gefunden
+[log] Noch kein WLAN eingerichtet - Hotspot wird geoeffnet
+[log] Hotspot aktiv: Zwitscherbox (192.168.4.1)</code></pre>
+
+    <div class="tip">
+      <p>Der SD-Fehler ist an dieser Stelle <b>richtig so</b> — es ist ja noch nichts
+         angeschlossen. Entscheidend ist die letzte Zeile: der Hotspot steht.</p>
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c4a"><label for="c4a">Upload lief ohne Fehler durch</label></li>
+      <li><input type="checkbox" id="c4b"><label for="c4b">Serieller Monitor zeigt den Startgruß</label></li>
+      <li><input type="checkbox" id="c4c"><label for="c4c">Alle 30 Sekunden erscheint eine <code>[health]</code>-Zeile<span class="why">Das ist der Lebenspuls. Solange der tickt, läuft die Box.</span></label></li>
+    </ul>
+
+    <div class="tip warn">
+      <span class="tag">Wenn der Upload abbricht</span>
+      <p><b>Datenkabel</b> statt Ladekabel? <b>Serieller Monitor</b> geschlossen, bevor du
+         hochlädst? Upload Speed auf <code>115200</code> reduziert? Und sobald du weiter bist:
+         <b>externe 5-V-Versorgung abziehen</b>, bevor du flashst.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 5 ============ -->
+<section class="phase" id="p5">
+  <div class="phase-head">
+    <div class="phase-num">5</div>
+    <div>
+      <h2>Auf dem Breadboard stecken</h2>
+      <p class="phase-sub"><span class="dur">45 Minuten</span> · das Herzstück, hier lohnt Sorgfalt</p>
+    </div>
+  </div>
+  <div class="phase-body">
+
+    <div class="tip stop">
+      <span class="tag">Grundregel</span>
+      <p><b>Umstecken nur im stromlosen Zustand.</b> USB abziehen, umstecken, wieder
+         anstecken. Ein versehentlicher Kurzschluss zwischen 5 V und einem GPIO kostet dich
+         das Board.</p>
+    </div>
+
+    <h3>Erst die Schienen, dann die Module</h3>
+    <p>Leg zuerst die beiden durchgehenden Versorgungsleitungen — alles andere hängt sich
+       daran.</p>
+    <ul>
+      <li><b>GND-Schiene:</b> vom <code>GND</code> des ESP32 auf die blaue Randreihe</li>
+      <li><b>5-V-Schiene:</b> vom <code>VIN</code> des ESP32 auf die rote Randreihe</li>
+      <li><b>Elko 1000 µF</b> zwischen die beiden Schienen. Der Streifen am Gehäuse markiert
+         Minus und gehört an GND.</li>
+      <li><b>Kerko 100 nF</b> direkt an die VIN-Pins des Verstärkers, wenige Millimeter
+         entfernt.</li>
+    </ul>
+
+    <h3>Der Steckplan</h3>
+
+  <div class="panel">
+    <ul class="legend">
+      <li><i style="background:var(--i2s)"></i> I2S · Audio</li>
+      <li><i style="background:var(--spi)"></i> SPI · SD-Karte</li>
+      <li><i style="background:var(--uart)"></i> Sensor</li>
+      <li><i style="background:var(--v33)"></i> 3,3 V</li>
+    </ul>
+
+    <figure>
+      <div class="scroller">
+        <svg viewBox="0 0 1010 600" role="img"
+             aria-label="Signalplan: ESP32 GPIO 22, 26 und 25 gehen an DIN, BCLK und LRC des MAX98357A; GPIO 19, 23, 18 und 5 an MISO, MOSI, SCK und CS des SD-Moduls, das seine 3,3 Volt vom ESP32 bezieht; GPIO 27 an OUT des LD2410C, GPIO 16 empfängt vom Sensor-TX und GPIO 17 sendet an Sensor-RX.">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--uart)"/>
+            </marker>
+            <marker id="al" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--uart)"/>
+            </marker>
+          </defs>
+
+          <!-- ESP32 -->
+          <rect x="60" y="96" width="182" height="452" rx="5"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.8"/>
+          <text x="151" y="82" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="15" font-weight="700" fill="currentColor">ESP32 DevKit V1</text>
+
+          <!-- I2S Leitungen -->
+          <line x1="242" y1="150" x2="620" y2="150" stroke="var(--i2s)" stroke-width="2.4"/>
+          <line x1="242" y1="185" x2="620" y2="185" stroke="var(--i2s)" stroke-width="2.4"/>
+          <line x1="242" y1="220" x2="620" y2="220" stroke="var(--i2s)" stroke-width="2.4"/>
+          <text x="228" y="146" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 22</text>
+          <text x="228" y="181" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 26</text>
+          <text x="228" y="216" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 25</text>
+
+          <!-- 3V3 -->
+          <line x1="242" y1="272" x2="620" y2="277" stroke="var(--v33)" stroke-width="2.4"/>
+          <text x="228" y="268" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="var(--v33)">3V3</text>
+
+          <!-- SPI -->
+          <line x1="242" y1="302" x2="620" y2="307" stroke="var(--spi)" stroke-width="2.4"/>
+          <line x1="242" y1="332" x2="620" y2="337" stroke="var(--spi)" stroke-width="2.4"/>
+          <line x1="242" y1="362" x2="620" y2="367" stroke="var(--spi)" stroke-width="2.4"/>
+          <line x1="242" y1="392" x2="620" y2="396" stroke="var(--spi)" stroke-width="2.4"/>
+          <text x="228" y="298" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 19</text>
+          <text x="228" y="328" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 23</text>
+          <text x="228" y="358" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 18</text>
+          <text x="228" y="388" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 5</text>
+
+          <!-- Sensor -->
+          <line x1="242" y1="442" x2="620" y2="447" stroke="var(--uart)" stroke-width="2.4"/>
+          <line x1="620" y1="480" x2="246" y2="477" stroke="var(--uart)" stroke-width="2.4" marker-end="url(#al)"/>
+          <line x1="242" y1="512" x2="616" y2="514" stroke="var(--uart)" stroke-width="2.4" marker-end="url(#ar)"/>
+          <text x="228" y="438" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 27</text>
+          <text x="228" y="473" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 16</text>
+          <text x="228" y="508" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GPIO 17</text>
+          <text x="150" y="536" text-anchor="middle" font-family="IBM Plex Sans,sans-serif"
+                font-size="11" fill="var(--ink-3)">16 = RX2 · 17 = TX2</text>
+
+          <!-- MAX98357A -->
+          <rect x="620" y="112" width="222" height="132" rx="5"
+                fill="var(--surface-2)" stroke="var(--i2s)" stroke-width="1.8"/>
+          <text x="731" y="100" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="14.5" font-weight="700" fill="currentColor">MAX98357A</text>
+          <text x="634" y="155" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">DIN</text>
+          <text x="634" y="190" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">BCLK</text>
+          <text x="634" y="225" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">LRC</text>
+          <text x="828" y="155" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12" fill="var(--ink-3)">SD → offen!</text>
+          <text x="828" y="190" text-anchor="end" font-family="IBM Plex Mono,monospace" font-size="12" fill="var(--ink-3)">GAIN → offen</text>
+
+          <!-- Lautsprecher -->
+          <line x1="842" y1="215" x2="890" y2="215" stroke="currentColor" stroke-width="2.2"/>
+          <rect x="890" y="182" width="86" height="66" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="933" y="208" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13" font-weight="600" fill="currentColor">Lautspr.</text>
+          <text x="933" y="226" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11" fill="var(--ink-3)">4 Ω / 3 W</text>
+          <text x="866" y="207" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11" fill="var(--ink-3)">+ −</text>
+
+          <!-- microSD -->
+          <rect x="620" y="258" width="222" height="156" rx="5"
+                fill="var(--surface-2)" stroke="var(--spi)" stroke-width="1.8"/>
+          <text x="731" y="248" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="14.5" font-weight="700" fill="currentColor">microSD-Modul</text>
+          <text x="634" y="282" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="var(--v33)">VCC 3,3 V</text>
+          <text x="634" y="312" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">MISO</text>
+          <text x="634" y="342" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">MOSI</text>
+          <text x="634" y="372" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">SCK</text>
+          <text x="634" y="401" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">CS</text>
+          <text x="828" y="401" text-anchor="end" font-family="IBM Plex Sans,sans-serif"
+                font-size="11" fill="var(--ink-3)">FAT32 · max. 32 GB</text>
+
+          <!-- LD2410C -->
+          <rect x="620" y="428" width="222" height="112" rx="5"
+                fill="var(--surface-2)" stroke="var(--uart)" stroke-width="1.8"/>
+          <text x="731" y="418" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="14.5" font-weight="700" fill="currentColor">LD2410C</text>
+          <text x="634" y="452" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">OUT</text>
+          <text x="634" y="485" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">TX</text>
+          <text x="634" y="519" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">RX</text>
+          <text x="828" y="452" text-anchor="end" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--ink-3)">3,3 V Pegel</text>
+          <text x="828" y="519" text-anchor="end" font-family="IBM Plex Sans,sans-serif"
+                font-size="11" fill="var(--uart)">gekreuzt!</text>
+
+          <!-- Fussnote -->
+          <text x="60" y="580" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+            Versorgung aller Module: siehe Phase 9. Hier sind nur die Signalleitungen gezeichnet.
+          </text>
+        </svg>
+      </div>
+      <figcaption>
+        Die Pfeile an den Sensorleitungen zeigen die Datenrichtung: <b>Sensor-TX geht an
+        GPIO 16</b> (der ESP32 empfängt dort), <b>GPIO 17 geht an Sensor-RX</b>. Vertauscht
+        man die beiden, meldet sich der Sensor gar nicht – das ist der mit Abstand häufigste
+        Verdrahtungsfehler an diesem Modul.
+      </figcaption>
+    </figure>
+  </div>
+    <h3 style="margin-top:26px">Jede Verbindung einzeln</h3>
+
+  <div class="tables">
+
+    <div class="panel">
+      <table>
+        <caption>MAX98357A<span>I2S-Verstärker, 3,3 V nativ</span></caption>
+        <thead><tr><th>Modul</th><th>ESP32</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:var(--v5)"></span><code>VIN</code></td><td><code>5V / VIN</code></td><td class="note">—</td></tr>
+          <tr><td><span class="swatch" style="background:var(--gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note">—</td></tr>
+          <tr><td><span class="swatch" style="background:var(--i2s)"></span><code>DIN</code></td><td><code>GPIO 22</code></td><td class="note">Audiodaten</td></tr>
+          <tr><td><span class="swatch" style="background:var(--i2s)"></span><code>BCLK</code></td><td><code>GPIO 26</code></td><td class="note">Bittakt</td></tr>
+          <tr><td><span class="swatch" style="background:var(--i2s)"></span><code>LRC</code></td><td><code>GPIO 25</code></td><td class="note">Kanaltakt</td></tr>
+          <tr><td><code>SD</code></td><td>—</td><td class="note"><b>offen lassen.</b> Auf GND ist das Modul stumm.</td></tr>
+          <tr><td><code>GAIN</code></td><td>—</td><td class="note">offen = 9 dB, an GND = 12 dB</td></tr>
+          <tr><td><code>+ / −</code></td><td>—</td><td class="note">Lautsprecher, nicht an GND</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <table>
+        <caption>microSD-Modul<span>SPI, ausdrücklich 3,3 V</span></caption>
+        <thead><tr><th>Modul</th><th>ESP32</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:var(--v33)"></span><code>VCC</code></td><td><code>3V3</code></td><td class="note"><b>nicht 5 V</b></td></tr>
+          <tr><td><span class="swatch" style="background:var(--gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note">—</td></tr>
+          <tr><td><span class="swatch" style="background:var(--spi)"></span><code>MISO</code></td><td><code>GPIO 19</code></td><td class="note">Karte → ESP32</td></tr>
+          <tr><td><span class="swatch" style="background:var(--spi)"></span><code>MOSI</code></td><td><code>GPIO 23</code></td><td class="note">ESP32 → Karte</td></tr>
+          <tr><td><span class="swatch" style="background:var(--spi)"></span><code>SCK</code></td><td><code>GPIO 18</code></td><td class="note">Takt</td></tr>
+          <tr><td><span class="swatch" style="background:var(--spi)"></span><code>CS</code></td><td><code>GPIO 5</code></td><td class="note">Auswahl</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <table>
+        <caption>LD2410C<span>24-GHz-Radar, sieht durch Kunststoff</span></caption>
+        <thead><tr><th>Sensor</th><th>ESP32</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:var(--v5)"></span><code>VCC</code></td><td><code>5V / VIN</code></td><td class="note">zieht dauerhaft ~25 mA</td></tr>
+          <tr><td><span class="swatch" style="background:var(--gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note">—</td></tr>
+          <tr><td><span class="swatch" style="background:var(--uart)"></span><code>OUT</code></td><td><code>GPIO 27</code></td><td class="note">Präsenz, 3,3 V — direkt an den GPIO</td></tr>
+          <tr><td><span class="swatch" style="background:var(--uart)"></span><code>TX</code></td><td><code>GPIO 16</code></td><td class="note">Sensor sendet, ESP32 empfängt</td></tr>
+          <tr><td><span class="swatch" style="background:var(--uart)"></span><code>RX</code></td><td><code>GPIO 17</code></td><td class="note">ESP32 sendet, Sensor empfängt</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <table>
+        <caption>USB-C-Buchse<span>Stromversorgung, keine Daten</span></caption>
+        <thead><tr><th>Buchse</th><th>geht an</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:var(--v5)"></span><code>VBUS</code></td><td><code>Schalter → 5 V</code></td><td class="note">von dort an alle Verbraucher</td></tr>
+          <tr><td><span class="swatch" style="background:var(--gnd)"></span><code>GND</code></td><td><code>GND-Schiene</code></td><td class="note">durchgehend, nicht geschaltet</td></tr>
+          <tr><td><code>CC1</code></td><td><code>5,1 kΩ → GND</code></td><td class="note">ohne die kein Strom</td></tr>
+          <tr><td><code>CC2</code></td><td><code>5,1 kΩ → GND</code></td><td class="note">eigener Widerstand, nicht geteilt</td></tr>
+          <tr><td><code>D+ / D−</code></td><td>—</td><td class="note">bleiben frei. Zum Flashen taugt die Buchse nicht.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+    <h3>Letzte Prüfung vor dem Einschalten</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c5a"><label for="c5a">Multimeter auf Durchgang, eine Spitze an 5 V, eine an GND<span class="why">Es darf <b>nicht</b> dauerhaft piepen. Ein kurzer Piep beim Aufladen des Elkos ist normal.</span></label></li>
+      <li><input type="checkbox" id="c5b"><label for="c5b">Dasselbe zwischen 3,3 V und GND</label></li>
+      <li><input type="checkbox" id="c5c"><label for="c5c">Elko-Polung geprüft: Minusstreifen zeigt zu GND<span class="why">Verkehrt herum bläht er sich auf und platzt.</span></label></li>
+      <li><input type="checkbox" id="c5d"><label for="c5d">SD-Pin des MAX98357A hängt in der Luft</label></li>
+      <li><input type="checkbox" id="c5e"><label for="c5e">Sensor-TX an GPIO 16, Sensor-RX an GPIO 17 — gekreuzt</label></li>
+      <li><input type="checkbox" id="c5f"><label for="c5f">Antennenseite des LD2410C zeigt in den Raum, nicht auf den Lautsprecher</label></li>
+      <li><input type="checkbox" id="c5g"><label for="c5g">SD-Karte steckt im Modul</label></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ PHASE 6 ============ -->
+<section class="phase" id="p6">
+  <div class="phase-head">
+    <div class="phase-num">6</div>
+    <div>
+      <h2>Erster Start, WLAN einrichten</h2>
+      <p class="phase-sub"><span class="dur">10 Minuten</span> · Handy oder Laptop</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>USB anstecken. Die blaue LED blinkt langsam — das heißt: Hotspot offen, noch kein
+       Heimnetz eingetragen.</p>
+
+    <ol>
+      <li>Am Handy ins WLAN <b>Zwitscherbox</b> gehen, Passwort <code>zwitscher</code>.</li>
+      <li>Das Einrichtungsfenster öffnet sich meist von selbst. Wenn nicht: im Browser
+          <b>http://192.168.4.1</b> aufrufen.</li>
+      <li>Im Abschnitt <b>WLAN</b> auf <b>Netze suchen</b> tippen, dein Heimnetz auswählen,
+          Passwort eingeben, <b>Verbinden</b>.</li>
+      <li>Die Box testet die Verbindung, <b>bevor</b> sie sie speichert. Klappt es nicht,
+          bleibt der Hotspot offen und du kannst es sofort nochmal versuchen — du sperrst
+          dich mit einem Tippfehler also nicht aus.</li>
+      <li>Nach dem Erfolg zeigt sie die neue Adresse an. Notier sie dir.</li>
+    </ol>
+
+    <div class="tip">
+      <span class="tag">Zwei Minuten Übergangsfrist</span>
+      <p>Der Hotspot bleibt noch etwa zwei Minuten zusätzlich an, damit du in Ruhe umschalten
+         kannst. Danach geht er aus, und die Box ist nur noch im Heimnetz erreichbar — unter
+         ihrer IP oder unter <b>http://zwitscherbox.local</b>.</p>
+    </div>
+
+    <div class="tip warn">
+      <span class="tag">Falls .local nicht funktioniert</span>
+      <p>Manche Android-Versionen und Windows-Konfigurationen können mit
+         <code>.local</code>-Namen nichts anfangen. Dann nimm die IP-Adresse. Am besten
+         vergibst du der Box im Router gleich eine feste — dann bleibt die Adresse für immer
+         dieselbe.</p>
+    </div>
+
+    <div class="tip stop">
+      <span class="tag">Notausgang</span>
+      <p>Sollte die Box irgendwann gar nicht mehr erreichbar sein: <b>BOOT-Taste gedrückt
+         halten und dabei einschalten</b>, drei Sekunden halten. Die LED blinkt sechsmal,
+         alle Einstellungen sind gelöscht, der Hotspot ist wieder da.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 7 ============ -->
+<section class="phase" id="p7">
+  <div class="phase-head">
+    <div class="phase-num">7</div>
+    <div>
+      <h2>Der Einrichtungsassistent</h2>
+      <p class="phase-sub"><span class="dur">15 Minuten</span> · hier zeigt sich, ob du richtig verkabelt hast</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Im Dashboard gibt es den Punkt <b>Alle Bauteile prüfen</b>. Der Assistent geht in neun
+       Schritten durch die gesamte Hardware und sagt dir bei jedem Einzelnen, ob er
+       antwortet. Das ersetzt die früheren Test-Sketches komplett.</p>
+
+    <div class="panel" style="margin-bottom:18px">
+      <table>
+        <caption>Die neun Schritte<span>Und wo du suchst, wenn einer rot bleibt</span></caption>
+        <thead><tr><th>Schritt</th><th>Was geprüft wird</th><th>Wenn es hakt</th></tr></thead>
+        <tbody>
+          <tr><td><b>1</b> Willkommen</td><td>—</td><td class="note">—</td></tr>
+          <tr><td><b>2</b> Board und Strom</td><td>Freier Speicher, Laufzeit, Neustartgrund</td>
+              <td class="note">Steht dort <code>Brownout</code>, fehlt der Elko oder das Netzteil ist zu schwach</td></tr>
+          <tr><td><b>3</b> SD-Karte</td><td>Erkannt, lesbar, und mit einer echten Testdatei beschreibbar</td>
+              <td class="note">FAT32? Karte ≤ 32 GB? CS an GPIO 5?</td></tr>
+          <tr><td><b>4</b> Sounds</td><td>Wie viele WAV-Dateien gefunden wurden</td>
+              <td class="note">Null gefunden: Dateien liegen im Unterordner oder sind noch MP3</td></tr>
+          <tr><td><b>5</b> Audio</td><td>Spielt einen Prüfton, du bestätigst per Knopf</td>
+              <td class="note">Kein Ton: SD-Pin des Verstärkers muss offen sein, danach die drei I2S-Leitungen prüfen</td></tr>
+          <tr><td><b>6</b> Radarsensor</td><td>Firmware-Version des LD2410C</td>
+              <td class="note">Keine Antwort: TX/RX vertauscht oder falsche Baudrate</td></tr>
+          <tr><td><b>7</b> Präsenz</td><td>Live-Anzeige, während du dich bewegst</td>
+              <td class="note">Reagiert nicht: Antennenseite falsch herum oder Metall davor</td></tr>
+          <tr><td><b>8</b> Reichweite</td><td>Live-Balken pro Gate, hier stellst du die Distanz ein</td>
+              <td class="note">siehe nächste Phase</td></tr>
+          <tr><td><b>9</b> Netzwerk und Zeit</td><td>Signalstärke, IP, Uhrzeit vom Zeitserver</td>
+              <td class="note">Keine Uhrzeit: der Tagesplan bleibt inaktiv, die Box spielt dann immer</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c7a"><label for="c7a">Alle neun Schritte grün durchlaufen</label></li>
+      <li><input type="checkbox" id="c7b"><label for="c7b">Prüfton war hörbar</label></li>
+      <li><input type="checkbox" id="c7c"><label for="c7c">Sensor reagiert, wenn du vor die Box trittst</label></li>
+      <li><input type="checkbox" id="c7d"><label for="c7d">Einmal <b>Jetzt abspielen</b> gedrückt — eine Vogelstimme kam</label></li>
+    </ul>
+
+    <div class="tip stop">
+      <span class="tag">Halt</span>
+      <p>Erst wenn hier alles funktioniert, kommt der Lötkolben zum Einsatz. Einen
+         Verdrahtungsfehler auf dem Breadboard umzustecken kostet eine Minute; denselben
+         Fehler auf der Lochrasterplatine zu finden kostet einen Abend.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 8 ============ -->
+<section class="phase" id="p8">
+  <div class="phase-head">
+    <div class="phase-num">8</div>
+    <div>
+      <h2>Sensor auf Reichweite trimmen</h2>
+      <p class="phase-sub"><span class="dur">20 Minuten</span> · entscheidet über charmant oder nervig</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Der LD2410C teilt seine Sichtweite in neun Zonen zu je 75 Zentimetern auf, Gates
+       genannt. Du legst fest, bis zu welchem Gate er überhaupt hinschauen soll. Alles
+       dahinter wird ignoriert — so zwitschert die Box nicht jedes Mal, wenn hinten im Flur
+       jemand vorbeigeht.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 900 210" role="img" aria-label="Die neun Gates des Sensors als Distanzband von 0 bis 6 Metern. Bis Gate 3, also 2,25 Meter, löst die Box aus; alles dahinter wird ignoriert.">
+        <g font-family="IBM Plex Sans, sans-serif">
+          <rect x="24" y="72" width="46" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <text x="47" y="150" text-anchor="middle" font-size="10.5" fill="currentColor">Box</text>
+
+          <rect x="86" y="72" width="176" height="60" rx="5" fill="#6B4594" fill-opacity=".16" stroke="#6B4594" stroke-width="1.3"/>
+          <rect x="266" y="72" width="88" height="60" rx="5" fill="#6B4594" fill-opacity=".16" stroke="#6B4594" stroke-width="1.3"/>
+          <rect x="358" y="72" width="88" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+          <rect x="450" y="72" width="88" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+          <rect x="542" y="72" width="88" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+          <rect x="634" y="72" width="88" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+          <rect x="726" y="72" width="88" height="60" rx="5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+
+          <g font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">
+            <text x="174" y="107" fill="#6B4594">Gate 0–2</text>
+            <text x="310" y="107" fill="#6B4594">Gate 3</text>
+            <text x="402" y="107" fill="currentColor" opacity=".5">Gate 4</text>
+            <text x="494" y="107" fill="currentColor" opacity=".5">Gate 5</text>
+            <text x="586" y="107" fill="currentColor" opacity=".5">Gate 6</text>
+            <text x="678" y="107" fill="currentColor" opacity=".5">Gate 7</text>
+            <text x="770" y="107" fill="currentColor" opacity=".5">Gate 8</text>
+          </g>
+
+          <line x1="86" y1="152" x2="814" y2="152" stroke="currentColor" stroke-width="1" opacity=".4"/>
+          <g stroke="currentColor" stroke-width="1" opacity=".4">
+            <line x1="86" y1="148" x2="86" y2="156"/>
+            <line x1="266" y1="148" x2="266" y2="156"/>
+            <line x1="354" y1="148" x2="354" y2="156"/>
+            <line x1="538" y1="148" x2="538" y2="156"/>
+            <line x1="814" y1="148" x2="814" y2="156"/>
+          </g>
+          <g font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".6" text-anchor="middle">
+            <text x="86" y="170">0 m</text>
+            <text x="266" y="170">1,50</text>
+            <text x="354" y="170">2,25</text>
+            <text x="538" y="170">3,75</text>
+            <text x="814" y="170">6,00 m</text>
+          </g>
+
+          <line x1="354" y1="46" x2="354" y2="140" stroke="#B93D2B" stroke-width="2"/>
+          <text x="346" y="40" text-anchor="end" font-size="11" font-weight="600" fill="#6B4594">löst aus</text>
+          <text x="362" y="40" text-anchor="start" font-size="11" font-weight="600" fill="currentColor" opacity=".55">wird ignoriert</text>
+          <text x="354" y="196" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#B93D2B">Max Moving Gate = 3</text>
+        </g>
+      </svg>
+      <figcaption>Neun Zonen à 75 cm. Mit Max-Gate 3 endet die Aufmerksamkeit der Box bei
+        2,25 Metern — nah genug, dass jemand wirklich davorsteht, weit genug, dass es nicht
+        erst auf Armlänge auslöst.</figcaption>
+    </figure>
+
+    <div class="tip">
+      <h3>Der Sensor kann das auch selbst</h3>
+      Im Assistenten steht unter der Reichweite ein Knopf <b>Automatisch kalibrieren</b>
+      (im Dashboard unter <i>Sensor → Auto-Kalibrierung</i>). Der Sensor misst dann zehn
+      Sekunden lang den leeren Raum aus und setzt alle Empfindlichkeitsschwellen selbst.
+      Du musst dafür wirklich <b>aus dem Erfassungsbereich heraus</b>, auch seitlich.
+      Danach stehen die gefundenen Werte in den Reglern und du justierst nur noch nach.
+    </div>
+
+    <h3>So gehst du vor</h3>
+    <ol>
+      <li>Assistent öffnen und bis <b>Reichweite</b> durchklicken. Dort schaltet sich der
+          Messmodus automatisch ein, der jedes Gate einzeln als Balken zeigt.</li>
+      <li>Stell dich an die Stelle, ab der die Box reagieren soll, und schau, welches Gate
+          anschlägt.</li>
+      <li>Geh weiter weg und beobachte, wo es aufhört.</li>
+      <li>Trag den Wert als <b>Max Moving Gate</b> ein. Für <b>Max Stationary Gate</b> nimm
+          eins weniger.</li>
+    </ol>
+
+    <div class="panel" style="margin-bottom:18px">
+      <table>
+        <caption>Startwerte für eine Zwitscherbox<span>Von hier aus nachjustieren</span></caption>
+        <thead><tr><th>Einstellung</th><th>Wert</th><th>Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td>Max Moving Gate</td><td><code>3</code></td><td class="note">reagiert bis 2,25 m auf Bewegung</td></tr>
+          <tr><td>Max Stationary Gate</td><td><code>2</code></td><td class="note">erkennt Stillstehende bis 1,50 m</td></tr>
+          <tr><td>Inaktiv-Dauer</td><td><code>2 s</code></td><td class="note">wie lange Präsenz nachhallt, bevor „frei“ gemeldet wird</td></tr>
+          <tr><td>Empfindlichkeit</td><td><code>40–50</code></td><td class="note"><b>Höher heißt unempfindlicher.</b> Bei Fehlauslösungen erhöhen.</td></tr>
+          <tr><td>Sperrzeit</td><td><code>30 s</code></td><td class="note">Ruhe nach dem Abspielen, damit die Box nicht nervt</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip">
+      <span class="tag">Gut zu wissen</span>
+      <p>Die Gate-Einstellungen speichert der <b>Sensor selbst</b>, dauerhaft. Sie überleben
+         jeden Neustart und sogar einen Werksreset der Box.</p>
+    </div>
+
+    <div class="tip warn">
+      <p>Ein Ventilator, ein Vorhang am offenen Fenster oder eine schwingende Zimmerpflanze
+         reichen dem Radar als Bewegung. Wenn die Box grundlos zwitschert: erst das
+         Stationary-Gate senken, dann den Standort ändern.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PHASE 9 ============ -->
+<section class="phase" id="p9">
+  <div class="phase-head">
+    <div class="phase-num">9</div>
+    <div>
+      <h2>Stromversorgung bauen</h2>
+      <p class="phase-sub"><span class="dur">30 Minuten</span> · erster Einsatz für den Lötkolben</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Ab jetzt hängt die Box nicht mehr am Rechner, sondern am Netzteil. Aus der
+       Einbaubuchse kommen <b>genau zwei Adern</b> zur Platine, mehr nicht.</p>
+
+
+<div class="alert">
+  <h3>CC1 und CC2 sitzen auf der Buchse, nicht am ESP32</h3>
+  <p>Such sie dort nicht — der ESP32 hat diese Anschlüsse nicht und braucht sie auch
+     nicht. Vom ESP32 aus gesehen kommen aus der USB-C-Buchse <b>genau zwei Leitungen</b>
+     an: <code>VBUS</code> geht auf <code>VIN</code>, <code>GND</code> auf <code>GND</code>.
+     Das war alles.</p>
+  <p>CC1 und CC2 sind zwei weitere Pins <b>der Buchse</b>. An ihnen hängt je ein
+     5,1-kΩ-Widerstand nach <b>GND der Buchse</b> — beide Widerstände bleiben komplett auf
+     der Adapterplatine und führen nirgendwo hin. Sie sagen dem Netzteil nur „hier hängt
+     ein Verbraucher“. Fehlen sie, liefert ein USB-C-Netzteil 0 V.</p>
+</div>
+<div class="panel" style="margin-bottom:26px">
+  <table>
+    <caption>Am ESP32 anzuschließen<span>So heißen die Pins auf dem Board-Aufdruck</span></caption>
+    <thead><tr><th>ESP32-Pin</th><th>kommt von</th><th>Anmerkung</th></tr></thead>
+    <tbody>
+      <tr><td><span class="swatch" style="background:var(--v5)"></span><code>VIN</code></td>
+          <td><code>VBUS</code> der USB-C-Buchse, über den Schalter</td>
+          <td class="note">Der 5-V-Eingang. <b>Nicht</b> <code>3V3</code> — das würde den Regler überbrücken.</td></tr>
+      <tr><td><span class="swatch" style="background:var(--gnd)"></span><code>GND</code></td>
+          <td><code>GND</code> der USB-C-Buchse</td>
+          <td class="note">Nicht geschaltet, läuft durch</td></tr>
+      <tr><td><span class="swatch" style="background:var(--v33)"></span><code>3V3</code></td>
+          <td>—</td>
+          <td class="note">Ist ein <b>Ausgang</b>. Versorgt das SD-Modul.</td></tr>
+      <tr><td><code>CC1</code>, <code>CC2</code></td><td>—</td>
+          <td class="note">Gibt es am ESP32 nicht. Gehört zur Buchse.</td></tr>
+      <tr><td><code>VP</code>, <code>VN</code>, <code>EN</code>, <code>RX0</code>, <code>TX0</code></td><td>—</td>
+          <td class="note">Bleiben frei. <code>RX0/TX0</code> hängen am USB-Wandler des Boards.</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="panel" style="margin-bottom:26px">
+  <table>
+    <caption>Welche USB-C-Buchse hast du?<span>Danach richtet sich, ob du überhaupt löten musst</span></caption>
+    <thead><tr><th>Bauform</th><th>Zu tun</th></tr></thead>
+    <tbody>
+      <tr><td><b>Zwei Kabel, rot und schwarz</b><br><span class="mono" style="color:var(--ink-3)">Einbaubuchse mit Pigtail</span></td>
+          <td class="note">Rot ist VBUS, schwarz GND. Widerstände sind bereits drin oder werden nicht
+              gebraucht. Nichts weiter zu tun — direkt wie unten gezeichnet anschließen.</td></tr>
+      <tr><td><b>Kleine Platine mit 2 Lötpads</b><br><span class="mono" style="color:var(--ink-3)">Beschriftet VBUS/GND oder +/−</span></td>
+          <td class="note">Die Widerstände sitzen schon auf der Platine. Zur Sicherheit messen,
+              sonst nichts zu tun.</td></tr>
+      <tr><td><b>Platine mit 4+ Lötpads</b><br><span class="mono" style="color:var(--ink-3)">VBUS, GND, CC1, CC2, evtl. D+/D−</span></td>
+          <td class="note">Hier musst du messen. CC1 gegen GND: rund 5,1 kΩ ist gut, „unendlich“
+              heißt zwei Widerstände nachlöten — je einen von CC1 und CC2 nach GND,
+              <b>direkt auf der Platine</b>.</td></tr>
+    </tbody>
+  </table>
+</div>
+    <h3>Wo die USB-C-Buchse hingehört</h3>
+
+  <div class="panel">
+    <ul class="legend">
+      <li><i style="background:var(--v5)"></i> 5 V</li>
+      <li><i style="background:var(--gnd)"></i> Masse</li>
+      <li><i style="background:var(--ink-3)"></i> Bauteil</li>
+    </ul>
+
+    <figure>
+      <div class="scroller">
+        <svg viewBox="0 0 1000 430" role="img"
+             aria-label="Stromlaufplan: USB-C-Buchse mit 5,1-Kiloohm-Widerständen an CC1 und CC2, über einen Schalter auf die 5-Volt-Schiene, mit 1000-Mikrofarad-Elko, versorgt ESP32, MAX98357A und LD2410C parallel zwischen 5-Volt- und Masseschiene.">
+          <defs>
+            <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--v5)"/>
+            </marker>
+          </defs>
+
+          <!-- Rahmen: alles hier drin bleibt auf der Adapterplatine -->
+          <rect x="16" y="52" width="306" height="268" rx="6"
+                fill="none" stroke="var(--ink-3)" stroke-width="1.4"
+                stroke-dasharray="7 5" opacity=".75"/>
+          <text x="169" y="44" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13" font-weight="600" fill="var(--ink-3)">
+            Adapterplatine der USB-C-Buchse — bleibt komplett hier
+          </text>
+
+          <!-- USB-C Buchse -->
+          <rect x="30" y="92" width="152" height="176" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="106" y="80" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="14" font-weight="600" fill="currentColor">USB-C Buchse</text>
+          <text x="44" y="130" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">VBUS</text>
+          <text x="44" y="172" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">CC1</text>
+          <text x="44" y="205" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">CC2</text>
+          <text x="44" y="248" font-family="IBM Plex Mono,monospace" font-size="12.5" fill="currentColor">GND</text>
+
+          <!-- VBUS zum Schalter -->
+          <line x1="182" y1="126" x2="330" y2="126" stroke="var(--v5)" stroke-width="2.5"/>
+          <circle cx="182" cy="126" r="3.5" fill="var(--v5)"/>
+
+          <!-- Schalter -->
+          <rect x="330" y="101" width="112" height="50" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="386" y="122" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13" font-weight="600" fill="currentColor">Schalter</text>
+          <text x="386" y="139" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11" fill="var(--ink-3)">KCD11</text>
+
+          <!-- 5V Schiene -->
+          <line x1="442" y1="126" x2="960" y2="126" stroke="var(--v5)" stroke-width="4"
+                marker-end="url(#a5)"/>
+          <text x="452" y="114" font-family="IBM Plex Mono,monospace" font-size="12.5"
+                font-weight="600" fill="var(--v5)">5 V</text>
+
+          <!-- GND Schiene -->
+          <line x1="182" y1="336" x2="960" y2="336" stroke="var(--gnd)" stroke-width="4"/>
+          <circle cx="182" cy="248" r="3.5" fill="var(--gnd)"/>
+          <polyline points="182,248 208,248 208,336" fill="none" stroke="var(--gnd)" stroke-width="2.5"/>
+          <text x="452" y="356" font-family="IBM Plex Mono,monospace" font-size="12.5"
+                font-weight="600" fill="var(--gnd)">GND</text>
+
+          <!-- CC1 / CC2 Widerstände -->
+          <polyline points="182,166 250,166 250,336" fill="none" stroke="var(--gnd)" stroke-width="2"/>
+          <polyline points="182,199 292,199 292,336" fill="none" stroke="var(--gnd)" stroke-width="2"/>
+          <rect x="241" y="228" width="18" height="42" rx="2"
+                fill="var(--surface)" stroke="var(--gnd)" stroke-width="1.8"/>
+          <rect x="283" y="228" width="18" height="42" rx="2"
+                fill="var(--surface)" stroke="var(--gnd)" stroke-width="1.8"/>
+          <text x="271" y="292" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="currentColor">2 × 5,1 kΩ</text>
+          <text x="271" y="308" text-anchor="middle" font-family="IBM Plex Sans,sans-serif"
+                font-size="11" fill="var(--ink-3)">gehen nicht zum ESP32</text>
+
+          <!-- Nur diese zwei Leitungen verlassen die Adapterplatine -->
+          <text x="336" y="86" font-family="IBM Plex Sans,sans-serif" font-size="11.5"
+                font-weight="600" fill="var(--v5)">nur diese zwei Leitungen gehen weiter</text>
+          <text x="252" y="120" font-family="IBM Plex Mono,monospace" font-size="11"
+                fill="var(--v5)">→ VIN</text>
+          <text x="336" y="330" font-family="IBM Plex Mono,monospace" font-size="11"
+                fill="var(--gnd)">→ GND</text>
+
+          <!-- Elko -->
+          <line x1="500" y1="126" x2="500" y2="222" stroke="var(--v5)" stroke-width="2"/>
+          <line x1="500" y1="242" x2="500" y2="336" stroke="var(--gnd)" stroke-width="2"/>
+          <line x1="480" y1="222" x2="520" y2="222" stroke="currentColor" stroke-width="3"/>
+          <line x1="480" y1="242" x2="520" y2="242" stroke="currentColor" stroke-width="3"/>
+          <circle cx="500" cy="126" r="3.5" fill="var(--v5)"/>
+          <circle cx="500" cy="336" r="3.5" fill="var(--gnd)"/>
+          <text x="530" y="228" font-family="IBM Plex Mono,monospace" font-size="12" fill="currentColor">1000 µF</text>
+          <text x="530" y="245" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--ink-3)">Minus an GND</text>
+
+          <!-- 100 nF -->
+          <line x1="700" y1="126" x2="700" y2="222" stroke="var(--v5)" stroke-width="1.6"/>
+          <line x1="700" y1="242" x2="700" y2="336" stroke="var(--gnd)" stroke-width="1.6"/>
+          <line x1="686" y1="222" x2="714" y2="222" stroke="currentColor" stroke-width="2.5"/>
+          <line x1="686" y1="242" x2="714" y2="242" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="700" cy="126" r="3.5" fill="var(--v5)"/>
+          <circle cx="700" cy="336" r="3.5" fill="var(--gnd)"/>
+          <text x="722" y="236" font-family="IBM Plex Mono,monospace" font-size="12" fill="currentColor">100 nF</text>
+
+          <!-- Verbraucher: ESP32 -->
+          <rect x="578" y="176" width="104" height="76" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="630" y="205" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13.5" font-weight="600" fill="currentColor">ESP32</text>
+          <text x="630" y="223" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--v5)">VIN</text>
+          <text x="630" y="240" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--gnd)">GND</text>
+          <line x1="630" y1="126" x2="630" y2="176" stroke="var(--v5)" stroke-width="2.5"/>
+          <line x1="630" y1="252" x2="630" y2="336" stroke="var(--gnd)" stroke-width="2.5"/>
+          <circle cx="630" cy="126" r="3.5" fill="var(--v5)"/>
+          <circle cx="630" cy="336" r="3.5" fill="var(--gnd)"/>
+
+          <!-- Verbraucher: MAX98357A -->
+          <rect x="768" y="176" width="112" height="76" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="824" y="205" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13.5" font-weight="600" fill="currentColor">MAX98357A</text>
+          <text x="824" y="223" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--v5)">VIN</text>
+          <text x="824" y="240" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--gnd)">GND</text>
+          <line x1="824" y1="126" x2="824" y2="176" stroke="var(--v5)" stroke-width="2.5"/>
+          <line x1="824" y1="252" x2="824" y2="336" stroke="var(--gnd)" stroke-width="2.5"/>
+          <circle cx="824" cy="126" r="3.5" fill="var(--v5)"/>
+          <circle cx="824" cy="336" r="3.5" fill="var(--gnd)"/>
+
+          <!-- Verbraucher: LD2410C -->
+          <rect x="900" y="176" width="96" height="76" rx="4"
+                fill="var(--surface-2)" stroke="var(--ink-3)" stroke-width="1.5"/>
+          <text x="948" y="205" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif"
+                font-size="13.5" font-weight="600" fill="currentColor">LD2410C</text>
+          <text x="948" y="223" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--v5)">VCC</text>
+          <text x="948" y="240" text-anchor="middle" font-family="IBM Plex Mono,monospace"
+                font-size="11.5" fill="var(--gnd)">GND</text>
+          <line x1="948" y1="126" x2="948" y2="176" stroke="var(--v5)" stroke-width="2.5"/>
+          <line x1="948" y1="252" x2="948" y2="336" stroke="var(--gnd)" stroke-width="2.5"/>
+          <circle cx="948" cy="126" r="3.5" fill="var(--v5)"/>
+          <circle cx="948" cy="336" r="3.5" fill="var(--gnd)"/>
+
+          <!-- Hinweise -->
+          <text x="30" y="392" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+            Am ESP32 gibt es kein CC1/CC2. Er bekommt aus der Buchse nur VIN und GND.
+          </text>
+          <text x="30" y="412" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+            Das microSD-Modul hängt nicht an 5 V, sondern am 3V3-Pin des ESP32 — siehe den Steckplan oben.
+          </text>
+        </svg>
+      </div>
+      <figcaption>
+        Die USB-C-Buchse ersetzt genau das Netzteil aus Abschnitt 11 der Bauanleitung.
+        Der Schalter sitzt <b>nur in der 5-V-Leitung</b>, GND läuft durch. Der Elko gehört
+        <b>hinter</b> den Schalter — davor lädt er bei jedem Einschalten über die Kontakte
+        und frisst sie auf Dauer.
+      </figcaption>
+    </figure>
+  </div>
+
+    <div class="tip warn">
+      <span class="tag">Vor dem Anschließen messen</span>
+      <p>Netzteil einstecken, Multimeter auf Gleichspannung, an die beiden losen Adern
+         halten. Es müssen rund <b>5 V</b> stehen. Zeigt es <b>−5 V</b>, sind die Adern
+         vertauscht. Zeigt es <b>0 V</b>, fehlen die 5,1-kΩ-Widerstände an CC1 und CC2 —
+         siehe die Tabelle oben.</p>
+    </div>
+
+    <div class="tip stop">
+      <span class="tag">Nie beides gleichzeitig</span>
+      <p>Micro-USB-Kabel am ESP32 <b>und</b> externe 5 V an VIN vertragen sich nicht. Manchen
+         DevKit-Boards fehlt die Schutzdiode, dann speist deine Buchse in den USB-Port des
+         Rechners zurück. Zum Flashen also immer erst die externe Versorgung trennen.</p>
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c9a"><label for="c9a">Spannung an den losen Adern gemessen: rund +5 V</label></li>
+      <li><input type="checkbox" id="c9b"><label for="c9b">Schalter sitzt in der roten Ader, die schwarze läuft durch</label></li>
+      <li><input type="checkbox" id="c9c"><label for="c9c">Elko hinter dem Schalter, Minusstreifen an GND</label></li>
+      <li><input type="checkbox" id="c9d"><label for="c9d">Lötstellen mit Schrumpfschlauch isoliert<span class="why">Blanke 5-V-Litze im Gehäuse ist eine Zeitbombe.</span></label></li>
+      <li><input type="checkbox" id="c9e"><label for="c9e">Zugentlastung: das Kabel darf nicht an den Lötstellen ziehen</label></li>
+    </ul>
+
+    <p>Verbrauch zur Orientierung: gut 60 mA im Ruhezustand, Spitzen bis 300 mA beim
+       Abspielen. Ein 2-A-Netzteil ist reichlich dimensioniert, und das ist gut so.</p>
+  </div>
+</section>
+
+<!-- ============ PHASE 10 ============ -->
+<section class="phase" id="p10">
+  <div class="phase-head">
+    <div class="phase-num">10</div>
+    <div>
+      <h2>Auf Lochraster löten</h2>
+      <p class="phase-sub"><span class="dur">90 Minuten</span> · der lange Teil</p>
+    </div>
+  </div>
+  <div class="phase-body">
+
+    <div class="tip">
+      <span class="tag">Der wichtigste Trick</span>
+      <p>Löte <b>Buchsenleisten</b> auf die Platine, nicht die Module selbst. Dann kannst du
+         jedes Bauteil einzeln tauschen, wenn es kaputtgeht — und du musst zum Wechseln der
+         SD-Karte nichts auslöten.</p>
+    </div>
+
+    <h3>Reihenfolge, die Frust spart</h3>
+    <ol>
+      <li><b>Buchsenleisten setzen.</b> Erst nur je eine Ecke anlöten, dann prüfen, ob die
+          Leiste gerade und plan aufliegt, danach die restlichen Pins.</li>
+      <li><b>Masse zuerst.</b> Eine durchgehende GND-Reihe über die ganze Platine, alle
+          Massepunkte sternförmig dorthin — nicht von Modul zu Modul durchgeschleift.</li>
+      <li><b>5-V-Reihe</b> parallel dazu.</li>
+      <li><b>Elko und Kerko</b> setzen. Der Kerko gehört so nah wie möglich an die VIN-Pins
+          des Verstärkers.</li>
+      <li><b>Signalleitungen</b> mit isoliertem Litzendraht auf der Unterseite. I2S, SPI, OUT
+          und UART — kurz halten und nicht parallel zur 5-V-Leitung führen.</li>
+      <li><b>Nach jedem Block messen:</b> Durchgang von jedem Pin zu seinem Ziel, und kein
+          Durchgang zwischen 5 V und GND.</li>
+    </ol>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c10a"><label for="c10a">Alle Buchsenleisten sitzen plan</label></li>
+      <li><input type="checkbox" id="c10b"><label for="c10b">GND sternförmig, nicht durchgeschleift<span class="why">Kettenverdrahtung ist der klassische Grund für Brummen im Lautsprecher.</span></label></li>
+      <li><input type="checkbox" id="c10c"><label for="c10c">Kerko direkt am Verstärker</label></li>
+      <li><input type="checkbox" id="c10d"><label for="c10d">Jede Signalleitung einzeln durchgemessen</label></li>
+      <li><input type="checkbox" id="c10e"><label for="c10e">Module eingesteckt, Box läuft wie auf dem Breadboard</label></li>
+    </ul>
+
+    <div class="tip warn">
+      <p>Wenn nach dem Löten etwas nicht mehr geht, was auf dem Breadboard lief: In neun von
+         zehn Fällen ist es eine kalte Lötstelle oder eine vergessene Masseverbindung.
+         Nachlöten ist schneller als suchen — und der Assistent aus Phase 7 sagt dir, welches
+         Modul betroffen ist.</p>
+    </div>
+
+    <h3>Vor dem ersten Einschalten der fertigen Platine</h3>
+
+  <ol class="checks">
+    <li><b>Kurzschluss 5 V gegen GND</b>
+        Multimeter auf Durchgang, zwischen den Schienen messen. Ein kurzer Piep beim
+        Aufladen des Elkos ist normal, Dauerpiepen nicht.</li>
+    <li><b>CC1 und CC2 je gegen GND</b>
+        Rund 5,1 kΩ, beide getrennt. „Unendlich“ heißt: Widerstände fehlen, das
+        Netzteil wird nichts liefern.</li>
+    <li><b>Elko-Polung</b>
+        Der Minusstreifen am Gehäuse gehört an GND. Falsch herum bläht er sich auf
+        und platzt.</li>
+    <li><b>Sensor TX und RX</b>
+        Sensor-TX muss an GPIO 16 liegen, Sensor-RX an GPIO 17. Ein Blick zu viel ist
+        billiger als eine Stunde Fehlersuche.</li>
+    <li><b>SD-Pin des MAX98357A</b>
+        Muss offen bleiben. Liegt er auf GND, bleibt der Verstärker stumm und du
+        suchst den Fehler garantiert woanders.</li>
+  </ol>
+  </div>
+</section>
+
+<!-- ============ PHASE 11 ============ -->
+<section class="phase" id="p11">
+  <div class="phase-head">
+    <div class="phase-num">11</div>
+    <div>
+      <h2>Ins Gehäuse einbauen</h2>
+      <p class="phase-sub"><span class="dur">60 Minuten</span> · plus Druckzeit</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Der große Vorteil des Radarsensors: die Front bleibt geschlossen. Kein Loch, kein
+       sichtbares Auge. Dafür will er eine bestimmte Einbaulage.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 900 320" role="img" aria-label="Schnitt durch das Gehäuse von der Seite. Der Sensor sitzt seitlich versetzt hinter der dünnen Frontwand mit fünf Millimetern Luft, der Lautsprecher weit genug entfernt, damit sein Magnet nicht im Strahlengang liegt.">
+        <g font-family="IBM Plex Sans, sans-serif">
+          <path d="M180 40 L740 40 L740 280 L180 280 z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <text x="460" y="306" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".55">Schnitt von der Seite · vorne ist links</text>
+
+          <rect x="180" y="40" width="12" height="240" fill="currentColor" opacity=".13"/>
+          <line x1="192" y1="40" x2="192" y2="280" stroke="currentColor" stroke-width="1" opacity=".4"/>
+          <text x="152" y="150" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".75">Frontwand</text>
+          <text x="152" y="166" text-anchor="end" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#B93D2B">max. 2 mm</text>
+
+          <g color="#6B4594">
+            <rect x="240" y="64" width="16" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <text x="272" y="88" font-size="11.5" font-weight="600" fill="currentColor">LD2410C</text>
+            <text x="272" y="105" font-size="10.5" fill="currentColor" opacity=".8">Antennenseite nach vorn</text>
+            <text x="272" y="121" font-size="10.5" fill="currentColor" opacity=".6">(Mäandermuster, keine Bauteile)</text>
+            <g stroke="currentColor" stroke-width="1.2" opacity=".5" fill="none">
+              <path d="M238 100 L196 76"/>
+              <path d="M238 100 L192 100"/>
+              <path d="M238 100 L196 124"/>
+            </g>
+          </g>
+          <g stroke="#B93D2B" stroke-width="1.2">
+            <line x1="194" y1="164" x2="238" y2="164"/>
+            <line x1="194" y1="158" x2="194" y2="170"/>
+            <line x1="238" y1="158" x2="238" y2="170"/>
+          </g>
+          <text x="216" y="182" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono, monospace" fill="#B93D2B">≥ 5 mm</text>
+
+          <g color="#1F7268">
+            <path d="M214 200 L214 268 L246 252 L246 216 z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <rect x="246" y="220" width="30" height="28" rx="3" fill="currentColor" opacity=".28" stroke="none"/>
+            <text x="292" y="230" font-size="11.5" font-weight="600" fill="currentColor">Lautsprecher</text>
+            <text x="292" y="247" font-size="10.5" fill="currentColor" opacity=".75">Magnet — dahinter sieht der Sensor nichts</text>
+          </g>
+          <g stroke="#B93D2B" stroke-width="1.2" stroke-dasharray="4 3">
+            <line x1="204" y1="192" x2="470" y2="192"/>
+          </g>
+          <text x="480" y="196" font-size="10.5" fill="#B93D2B">Sensor und Lautsprecher versetzt, nie hintereinander</text>
+
+          <rect x="470" y="76" width="230" height="90" rx="6" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".8"/>
+          <text x="585" y="112" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor">Lochrasterplatine</text>
+          <text x="585" y="130" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">ESP32 · SD · Verstärker</text>
+          <text x="585" y="148" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">SD-Slot zur Wartungsöffnung zeigend</text>
+
+          <rect x="700" y="212" width="40" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <text x="688" y="234" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".75">USB-C-Buchse und Schalter nach hinten</text>
+
+          <g stroke="currentColor" stroke-width="3" opacity=".35" stroke-linecap="round">
+            <line x1="220" y1="288" x2="260" y2="288"/>
+            <line x1="660" y1="288" x2="700" y2="288"/>
+          </g>
+          <text x="460" y="272" text-anchor="middle" font-size="10" fill="currentColor" opacity=".45">Filzfüße</text>
+        </g>
+      </svg>
+      <figcaption>Der Sensor sitzt vorn, seitlich versetzt, mit mindestens fünf Millimetern
+        Luft zur dünnen Frontwand. Der Lautsprechermagnet darf nicht im Strahlengang liegen —
+        also übereinander oder nebeneinander, nie hintereinander.</figcaption>
+    </figure>
+
+    <div class="panel" style="margin-bottom:18px">
+      <table>
+        <caption>Maße fürs Drucken<span>Gilt für ein FDM-Gehäuse aus PETG</span></caption>
+        <thead><tr><th>Element</th><th>Maß</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td>Lautsprecher 40 mm</td><td><code>Ø 41 mm</code></td><td class="note">plus Gitter, Öffnungen 2–3 mm, Steg 1,5 mm</td></tr>
+          <tr><td>Wandstärke allgemein</td><td><code>2,4 mm</code></td><td class="note">drei Perimeter</td></tr>
+          <tr><td>Wandstärke vor dem Sensor</td><td><code>max. 2 mm</code></td><td class="note">je dünner, desto besser sieht er</td></tr>
+          <tr><td>Abstand Sensor zur Wand</td><td><code>min. 5 mm</code></td><td class="note">weniger gibt Reflexionen und Fehlauslösungen</td></tr>
+          <tr><td>Gewindeeinsätze M3</td><td><code>Ø 4,0 mm</code></td><td class="note">Bohrung im Druck</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Material</h3>
+    <ul>
+      <li><b>PETG</b> statt PLA, wenn die Box in der Sonne oder am Fenster steht.</li>
+      <li><b>Kein</b> kohlefaser- oder metallgefülltes Filament — das dämpft 24 GHz und
+          blendet den Sensor.</li>
+      <li>0,2 mm Schichthöhe, drei Perimeter, 15 % Infill. Mehr Infill vor dem Sensor bringt
+          nichts Gutes.</li>
+      <li>Die Frontplatte mit dem Gitter liegend drucken, dann brauchst du keine Stützen.</li>
+    </ul>
+
+    <h3>Der letzte Handgriff</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c11a"><label for="c11a">Lautsprecher rundum abgedichtet<span class="why">Sonst schließen sich Vorder- und Rückseite akustisch kurz und es klingt dünn und blechern.</span></label></li>
+      <li><input type="checkbox" id="c11b"><label for="c11b">Lautsprecherstoff von innen hinters Gitter geklebt</label></li>
+      <li><input type="checkbox" id="c11c"><label for="c11c">Sensor mit Abstandshaltern befestigt, Antennenseite nach vorn</label></li>
+      <li><input type="checkbox" id="c11d"><label for="c11d">SD-Karte erreichbar, ohne alles zu zerlegen</label></li>
+      <li><input type="checkbox" id="c11e"><label for="c11e">Filzfüße drunter</label></li>
+      <li><input type="checkbox" id="c11f"><label for="c11f">Im zusammengebauten Zustand nochmal den Assistenten durchlaufen lassen<span class="why">Das Gehäuse verändert die Reichweite. Die Gates wollen jetzt vermutlich nachjustiert werden.</span></label></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ PHASE 12 ============ -->
+<section class="phase" id="p12">
+  <div class="phase-head">
+    <div class="phase-num">12</div>
+    <div>
+      <h2>An Home Assistant anbinden</h2>
+      <p class="phase-sub"><span class="dur">30 Minuten</span> · optional · nur Software, das Gehäuse bleibt zu</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <p>Der Radarsensor sitzt ohnehin schon da und weiß, ob jemand im Raum ist. Diese
+       Information kann die Box nach draußen geben — dann schaltet derselbe Sensor, der die
+       Vögel auslöst, auch dein Licht. Umgekehrt kann Home Assistant die Box steuern:
+       Sound auslösen, stummschalten, Set wechseln.</p>
+
+    <figure class="fig">
+      <svg viewBox="0 0 900 210" role="img" aria-label="Die Zwitscherbox meldet Präsenz und Distanz über MQTT an den Broker in Home Assistant, Home Assistant schaltet daraufhin das Licht und kann umgekehrt Kommandos an die Box zurückschicken.">
+        <g font-family="IBM Plex Sans, sans-serif">
+          <defs>
+            <marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+            </marker>
+          </defs>
+
+          <rect x="30" y="60" width="180" height="86" rx="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <text x="120" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Zwitscherbox</text>
+          <text x="120" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">ESP32 im WLAN</text>
+
+          <rect x="360" y="60" width="180" height="86" rx="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <text x="450" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Mosquitto</text>
+          <text x="450" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">MQTT-Broker, Port 1883</text>
+
+          <rect x="690" y="60" width="180" height="86" rx="10" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <text x="780" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Home Assistant</text>
+          <text x="780" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">Automationen, Licht</text>
+
+          <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#a12)">
+            <path d="M212 88 L352 88"/>
+            <path d="M542 88 L682 88"/>
+          </g>
+          <text x="282" y="78" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">.../state</text>
+          <text x="612" y="78" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">Präsenz, Distanz</text>
+
+          <g stroke="currentColor" stroke-width="1.4" fill="none" stroke-dasharray="5 4" marker-end="url(#a12)" opacity=".7">
+            <path d="M682 126 L542 126"/>
+            <path d="M352 126 L212 126"/>
+          </g>
+          <text x="447" y="150" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">.../cmd — play, stop, on, off, volume</text>
+        </g>
+      </svg>
+      <figcaption>Gestrichelt der Rückweg: dieselbe Verbindung trägt auch Kommandos von Home Assistant an die Box.</figcaption>
+    </figure>
+
+    <h3>Schritt 1 — einen Broker aufsetzen</h3>
+    <p>Home Assistant selbst spricht kein MQTT, es braucht einen Broker dazwischen. Wie du
+       den bekommst, hängt davon ab, wie dein Home Assistant läuft.</p>
+
+    <div class="tip">
+      <h3>Welche Variante habe ich?</h3>
+      Unter <b>Einstellungen → System → Info</b> steht der Installationstyp. Gibt es dort
+      einen Punkt <b>Add-ons</b> im Menü, nimm Variante A. Steht da
+      <code>Home Assistant Container</code> oder <code>Core</code> — also Docker ohne
+      Supervisor — dann gibt es keinen Add-on-Store und du nimmst Variante B.
+    </div>
+
+    <h3 style="font-size:17px;margin-top:26px">Variante A — HA OS oder Supervised</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c12a1"><label for="c12a1"><b>Einstellungen → Add-ons → Add-on-Store</b>, <code>Mosquitto broker</code> installieren und starten<span class="why">Add-on-Start automatisch und Watchdog gleich mit einschalten, sonst ist nach einem Neustart die Box offline.</span></label></li>
+      <li><input type="checkbox" id="c12a2"><label for="c12a2">Unter <b>Einstellungen → Personen → Benutzer</b> einen eigenen Benutzer anlegen, z. B. <code>mqtt</code>, mit einem Passwort<span class="why">Das Add-on benutzt die normale HA-Benutzerverwaltung. Nimm nicht deinen eigenen Login — dieser Benutzer wird im Klartext im ESP32 gespeichert. „Nur lokal“ anhaken, Administrator aus.</span></label></li>
+    </ul>
+
+    <h3 style="font-size:17px;margin-top:26px">Variante B — Home Assistant im Docker</h3>
+    <p>Kein Supervisor, kein Store — Mosquitto läuft als eigener Container daneben. Zuerst
+       die Konfiguration anlegen, dann den Container starten. Diese Reihenfolge ist nicht
+       optional.</p>
+
+    <p>Leg dir einen Ordner an, zum Beispiel <code>~/mosquitto</code>, und darin
+       <code>config/mosquitto.conf</code> mit diesem Inhalt:</p>
+
+<pre><code>listener 1883
+allow_anonymous false
+password_file /mosquitto/config/passwd
+persistence true
+persistence_location /mosquitto/data/</code></pre>
+
+    <div class="tip warn">
+      <h3>Die Passwortdatei muss existieren, bevor der Container startet</h3>
+      Mit <code>allow_anonymous false</code> und einer fehlenden <code>passwd</code> startet
+      Mosquitto nicht, sondern geht in eine Neustartschleife. Erst die leere Datei anlegen,
+      dann hochfahren, dann das Passwort setzen.
+    </div>
+
+<pre><code>mkdir -p ~/mosquitto/config ~/mosquitto/data
+touch ~/mosquitto/config/passwd
+sudo chown -R 1883:1883 ~/mosquitto</code></pre>
+
+    <p>Der Prozess im Container läuft als UID 1883 und darf ohne das weder lesen noch
+       schreiben. Jetzt starten:</p>
+
+<pre><code>docker run -d --name mosquitto --restart unless-stopped \
+  -p 1883:1883 \
+  -v ~/mosquitto/config:/mosquitto/config \
+  -v ~/mosquitto/data:/mosquitto/data \
+  eclipse-mosquitto:2</code></pre>
+
+    <p>Und den Benutzer anlegen, den nachher sowohl Home Assistant als auch die
+       Zwitscherbox benutzen:</p>
+
+<pre><code>docker exec -it mosquitto mosquitto_passwd -b /mosquitto/config/passwd zwitscher DEIN_PASSWORT
+docker restart mosquitto</code></pre>
+
+    <div class="tip">
+      <h3>Warum beide dieselbe IP eintragen</h3>
+      Container, die einzeln mit <code>docker run</code> gestartet wurden, hängen im
+      Standard-Bridge-Netz — und dort funktioniert die Namensauflösung <b>nicht</b>. Ein
+      <code>mosquitto</code> als Broker-Adresse läuft in Home Assistant also ins Leere.
+      Nimm stattdessen überall die <b>IP des Rechners</b>, auf dem Docker läuft: Der Port
+      1883 ist ja nach außen veröffentlicht, und über den findet ihn sowohl Home Assistant
+      als auch der ESP32. Das ist zugleich die Adresse, die du gleich in die Box einträgst.
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c12b1"><label for="c12b1"><code>mosquitto.conf</code> geschrieben, leere <code>passwd</code> angelegt, Rechte auf 1883 gesetzt</label></li>
+      <li><input type="checkbox" id="c12b2"><label for="c12b2">Container gestartet, Benutzer angelegt, danach <code>docker restart</code><span class="why">Der Neustart ist nötig — Mosquitto liest die Passwortdatei nur beim Start.</span></label></li>
+      <li><input type="checkbox" id="c12b3"><label for="c12b3"><code>docker logs mosquitto</code> zeigt <code>mosquitto version 2.x running</code> und keine Fehlerzeile<span class="why">Bei „Error: Unable to open pwfile“ stimmen die Rechte nicht — nochmal chown. Bei „Error: Unable to open config file“ liegt die conf nicht im gemounteten Ordner.</span></label></li>
+      <li><input type="checkbox" id="c12b4"><label for="c12b4">IP des Docker-Rechners notiert<span class="why">Die brauchst du gleich zweimal: für Home Assistant und für die Zwitscherbox.</span></label></li>
+    </ul>
+
+    <div class="tip">
+      Dieser Benutzer hat nichts mit deinen Home-Assistant-Konten zu tun. Er existiert nur
+      im Broker.
+    </div>
+
+    <h3 style="font-size:17px;margin-top:26px">Beide Varianten — MQTT in HA verbinden</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c12h"><label for="c12h"><b>Einstellungen → Geräte &amp; Dienste → Integration hinzufügen → MQTT</b><span class="why">Bei Variante A wird sie meist von selbst vorgeschlagen, sobald das Add-on läuft.</span></label></li>
+      <li><input type="checkbox" id="c12i"><label for="c12i">Broker eintragen: bei Variante A <code>core-mosquitto</code>, bei Variante B die <b>IP des Docker-Rechners</b> — Port 1883, dazu Benutzer und Passwort<span class="why">Bei Variante B nicht <code>mosquitto</code> eintragen: im Standard-Bridge-Netz löst Docker Containernamen nicht auf.</span></label></li>
+    </ul>
+
+    <h3>Schritt 2 — die Box eintragen</h3>
+    <p>Im Dashboard der Zwitscherbox, Reiter <b>System → MQTT</b>:</p>
+
+    <div class="panel">
+      <table>
+        <caption>Was wohin gehört<span>alles im Reiter System</span></caption>
+        <thead><tr><th>Feld</th><th>Wert</th><th>Anmerkung</th></tr></thead>
+        <tbody>
+          <tr><td><code>MQTT aktiv</code></td><td><code>ein</code></td><td class="note">—</td></tr>
+          <tr><td><code>Broker</code></td><td><code>192.168.x.x</code></td><td class="note">die IP des Rechners, auf dem der Broker läuft — <b>nicht</b> <code>homeassistant.local</code> und <b>nicht</b> <code>mosquitto</code></td></tr>
+          <tr><td><code>Port</code></td><td><code>1883</code></td><td class="note">unverschlüsselt, im eigenen Netz in Ordnung</td></tr>
+          <tr><td><code>Benutzer</code></td><td><code>mqtt</code></td><td class="note">der eben angelegte HA-Benutzer</td></tr>
+          <tr><td><code>Passwort</code></td><td>dessen Passwort</td><td class="note">—</td></tr>
+          <tr><td><code>Basis-Topic</code></td><td><code>zwitscherbox</code></td><td class="note">so lassen, außer du hast zwei Boxen</td></tr>
+          <tr><td><code>Autodiscovery</code></td><td><code>ein</code></td><td class="note">das ist der Schalter, der die Arbeit spart</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tip">
+      Nach dem Speichern steht direkt daneben der Verbindungsstatus. <code>verbunden</code> ist
+      das Ziel. <code>Benutzer oder Passwort falsch</code> und <code>Broker nicht erreichbar</code>
+      sagen dir genau, welche der beiden Zeilen du nochmal anschauen musst.
+    </div>
+
+    <h3>Schritt 3 — nichts tun</h3>
+    <p>Autodiscovery heißt: die Box meldet sich selbst an. Unter
+       <b>Einstellungen → Geräte &amp; Dienste → MQTT</b> steht nach wenigen Sekunden ein
+       Gerät <b>Zwitscherbox</b> mit vier Entitäten. Du musst nichts in
+       <code>configuration.yaml</code> eintragen.</p>
+
+    <div class="panel">
+      <table>
+        <caption>Die vier Einträge<span>Namen lassen sich in HA umbenennen</span></caption>
+        <thead><tr><th>Entität</th><th>Zeigt</th><th>Was du damit machst</th></tr></thead>
+        <tbody>
+          <tr><td><code>binary_sensor.…_praesenz</code></td><td class="note"><code>erkannt</code> / <code>frei</code></td><td class="note"><b>Der wichtige.</b> Steht auf <i>erkannt</i>, solange der Radar jemanden sieht, und fällt nach der eingestellten Haltezeit zurück. In HA vom Typ <code>occupancy</code> — jede Automation, die auf einen Bewegungsmelder hört, kann ihn direkt benutzen.</td></tr>
+          <tr><td><code>sensor.…_distanz</code></td><td class="note">Zahl in cm</td><td class="note">Wie weit die erkannte Person weg ist. Nützlich als Bedingung: Licht nur, wenn jemand näher als 150 cm ist — und als Diagnose, wenn du wissen willst, was der Sensor eigentlich sieht.</td></tr>
+          <tr><td><code>switch.…_aktiv</code></td><td class="note">an / aus</td><td class="note">Der einzige Eintrag, den du <b>schalten</b> kannst. Aus heißt: Box bleibt stumm, der Sensor meldet aber weiter. So machst du sie nachts oder bei Besuch still, ohne die Präsenzerkennung zu verlieren.</td></tr>
+          <tr><td><code>sensor.…_laeuft_gerade</code></td><td class="note">Dateiname</td><td class="note">Welcher Sound gerade spielt, sonst <code>nichts</code>. Vor allem zur Kontrolle — und um zu sehen, ob eine Automation wirklich ausgelöst hat.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Schritt 4 — Licht schalten</h3>
+    <p>Zwei Automationen, eine zum Ein-, eine zum Ausschalten. In HA unter
+       <b>Einstellungen → Automationen → Automation erstellen → In YAML bearbeiten</b>
+       einfügen:</p>
+
+<pre><code>alias: Flurlicht an bei Präsenz
+trigger:
+  - platform: state
+    entity_id: binary_sensor.zwitscherbox_praesenz
+    to: "on"
+condition:
+  - condition: sun
+    after: sunset
+action:
+  - service: light.turn_on
+    target:
+      entity_id: light.flur
+mode: single</code></pre>
+
+<pre><code>alias: Flurlicht aus nach zwei Minuten Ruhe
+trigger:
+  - platform: state
+    entity_id: binary_sensor.zwitscherbox_praesenz
+    to: "off"
+    for: "00:02:00"
+action:
+  - service: light.turn_off
+    target:
+      entity_id: light.flur
+mode: single</code></pre>
+
+    <div class="tip warn">
+      <h3>Die Nachlaufzeit gehört nach Home Assistant, nicht in den Sensor</h3>
+      Stell die <b>Haltezeit</b> in Phase 8 kurz ein, 5 bis 10 Sekunden. Die eigentliche
+      Nachlaufzeit machst du mit <code>for:</code> in der Automation. Dann änderst du sie
+      im Browser statt am ESP32 — und die Box selbst reagiert weiter flink auf ihre Vögel.
+    </div>
+
+    <h3>Die Box aus Home Assistant heraus steuern</h3>
+    <p>An das Topic <code>zwitscherbox/cmd</code> versteht die Firmware diese Kommandos.
+       In einer Automation als Aktion <code>mqtt.publish</code>:</p>
+
+    <div class="panel">
+      <table>
+        <caption>Kommandos<span>Topic <code>zwitscherbox/cmd</code></span></caption>
+        <thead><tr><th>Payload</th><th>Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td><code>play</code></td><td class="note">spielt sofort einen zufälligen Sound aus dem aktiven Set</td></tr>
+          <tr><td><code>stop</code></td><td class="note">bricht die laufende Wiedergabe ab</td></tr>
+          <tr><td><code>on</code> / <code>off</code></td><td class="note">Box scharf oder stumm — dasselbe wie der Schalter</td></tr>
+          <tr><td><code>volume 12</code></td><td class="note">Lautstärke 1 bis 21</td></tr>
+          <tr><td><code>set Winter</code></td><td class="note">wechselt auf den Ordner <code>/Winter</code> der SD-Karte</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><code>alias: Abends leiser
+trigger:
+  - platform: time
+    at: "21:00:00"
+action:
+  - service: mqtt.publish
+    data:
+      topic: zwitscherbox/cmd
+      payload: "volume 6"</code></pre>
+
+    <div class="tip">
+      Für die Anwesenheitserkennung des ganzen Hauses ist die Box brauchbar, aber kein
+      Ersatz für einen fest verbauten Präsenzmelder: sie schaut in eine Richtung, hat
+      ihre Reichweite auf den Auslöseradius der Vögel getrimmt und schweigt, wenn du sie
+      per Tagesplan stumm stellst. Nimm sie für den Raum, in dem sie steht.
+    </div>
+
+    <h3>Bevor du weitergehst</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c12d"><label for="c12d">Status im Reiter System steht auf <code>verbunden</code></label></li>
+      <li><input type="checkbox" id="c12e"><label for="c12e">Gerät <b>Zwitscherbox</b> taucht unter MQTT auf, mit allen vier Entitäten</label></li>
+      <li><input type="checkbox" id="c12f"><label for="c12f">Vor dem Sensor hin und her gegangen, <code>Präsenz</code> in HA springt auf <i>erkannt</i></label></li>
+      <li><input type="checkbox" id="c12g"><label for="c12g">Watchdog für Mosquitto aktiv<span class="why">Sonst bleibt die Box nach dem nächsten HA-Neustart stumm gegenüber Home Assistant — die Vögel spielt sie weiter, das fällt erst spät auf.</span></label></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ FERTIG ============ -->
+<section class="phase" id="fertig">
+  <div class="phase-head">
+    <div class="phase-num">✓</div>
+    <div>
+      <h2>Fertig — und was jetzt noch geht</h2>
+      <p class="phase-sub">alles im Dashboard, ohne je wieder ein Kabel anzufassen</p>
+    </div>
+  </div>
+  <div class="phase-body">
+    <ul class="kit">
+      <li>Tagesplan mit vier Zeitfenstern</li>
+      <li>Nachtruhe</li>
+      <li>Lautstärke nach Distanz</li>
+      <li>Jahreszeiten-Sets</li>
+      <li>Sounds per Browser hochladen</li>
+      <li>Statistik</li>
+      <li>Spieldauer begrenzen</li>
+      <li>Ambient-Modus als Dauerklang</li>
+      <li>Auto-Kalibrierung des Sensors</li>
+      <li>Duett mit einer zweiten Box</li>
+      <li>MQTT / Home Assistant</li>
+      <li>Backup als Datei</li>
+      <li>Firmware-Update über den Browser</li>
+    </ul>
+
+    <div class="panel">
+      <table>
+        <caption>Wenn doch mal etwas klemmt<span>Von häufig nach selten</span></caption>
+        <thead><tr><th>Symptom</th><th>Wo du zuerst schaust</th></tr></thead>
+        <tbody>
+          <tr><td>Kein Ton</td><td class="note">SD-Pin des Verstärkers muss offen sein. Danach die drei I2S-Leitungen.</td></tr>
+          <tr><td>Ton knackt oder bricht ab</td><td class="note">Elko fehlt, ist zu klein oder sitzt zu weit weg. Oder das Netzteil ist zu schwach.</td></tr>
+          <tr><td>Neustart beim Abspielen</td><td class="note">Dieselbe Ursache. Im Assistenten steht unter „Board und Strom“ der Neustartgrund.</td></tr>
+          <tr><td>SD nicht gefunden</td><td class="note">FAT32, höchstens 32 GB, CS an GPIO 5.</td></tr>
+          <tr><td>Sensor antwortet nicht per UART</td><td class="note">TX/RX vertauscht. Sonst Baudrate: erst 256000, dann 115200.</td></tr>
+          <tr><td>Löst dauernd aus</td><td class="note">Max-Gate senken, Empfindlichkeitswert erhöhen.</td></tr>
+          <tr><td>Löst gar nicht aus</td><td class="note">Antennenseite falsch herum, oder Lautsprechermagnet im Strahlengang.</td></tr>
+          <tr><td>Zwitschert grundlos</td><td class="note">Wand zu dick oder Sensor zu nah dran. Fünf Millimeter Abstand einhalten.</td></tr>
+          <tr><td>Dashboard nicht erreichbar</td><td class="note">IP statt <code>.local</code> probieren. Im Router eine feste Adresse vergeben.</td></tr>
+          <tr><td>Upload schlägt fehl</td><td class="note">Externe 5 V abziehen. Datenkabel. Seriellen Monitor schließen. BOOT halten.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<p class="foot">
+  Pinbelegung entspricht <code>config.h</code> der Firmware — änderst du dort etwas, gilt
+  dieses Blatt nicht mehr. Die Häkchen bleiben in diesem Browser gespeichert.
+</p>
+
+</div>
+
+<script>
+(function(){
+  var KEY = "zwitscherbox-aufbau-v1";
+  var boxes = Array.prototype.slice.call(document.querySelectorAll("ul.todo input[type=checkbox]"));
+  var fill = document.getElementById("barfill");
+  var num  = document.getElementById("barnum");
+
+  function save(){
+    var done = boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.id; });
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch(e) {}
+  }
+  function paint(){
+    var n = boxes.filter(function(b){ return b.checked; }).length;
+    fill.style.width = boxes.length ? (n / boxes.length * 100) + "%" : "0";
+    num.textContent = n + " von " + boxes.length + " erledigt";
+  }
+  try {
+    JSON.parse(localStorage.getItem(KEY) || "[]").forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.checked = true;
+    });
+  } catch(e) {}
+  boxes.forEach(function(b){
+    b.addEventListener("change", function(){ save(); paint(); });
+  });
+  document.getElementById("resetChecks").addEventListener("click", function(){
+    boxes.forEach(function(b){ b.checked = false; });
+    save(); paint();
+  });
+  paint();
+})();
+</script>

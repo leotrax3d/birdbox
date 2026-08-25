@@ -1,0 +1,446 @@
+/*
+ * Birdbox - ESP32 + MAX98357A + microSD + LD2410C
+ * ====================================================
+ *
+ * Bewegungsgesteuerte Vogelstimmen-Box mit vollstaendigem Web-Dashboard.
+ *
+ * Erster Start:
+ *   1. Die Box oeffnet den Hotspot "Birdbox" (Passwort: birdbox123).
+ *   2. Handy/Laptop verbinden - das Einrichtungsfenster oeffnet sich von selbst.
+ *      Falls nicht: http://192.168.4.1 aufrufen.
+ *   3. Unter "WLAN" das Heimnetz eintragen. Danach ist die Box unter ihrer
+ *      neuen IP bzw. http://birdbox.local erreichbar.
+ *
+ * Werksreset: BOOT-Taste beim Einschalten laenger als 3 Sekunden halten.
+ *
+ * Benoetigte Bibliotheken und Board-Einstellungen: siehe ../../docs/firmware.md
+ */
+
+#include <Arduino.h>
+#include <SPI.h>
+#include <SD.h>
+#include <FS.h>
+#include <esp_system.h>
+
+#include "config.h"
+#include "player.h"
+#include "netmgr.h"
+#include "web_api.h"
+#include "ld2410_driver.h"
+#include "mqtt.h"
+#include "dht_sensor.h"
+
+// ---------------- Laufzeitzustand (auch vom Webserver gelesen) ----------------
+unsigned long  gLastPlayEnd     = 0;      // Ende der letzten Wiedergabe
+volatile bool  gPresenceNow     = false;
+uint16_t       gLastTriggerDist = 0;
+
+static bool          gSdOk           = false;
+static bool          gWasBusy        = false;
+static bool          gPrevPresence   = false;
+static unsigned long gLastVolUpdate  = 0;
+static unsigned long gLastLedToggle  = 0;
+static unsigned long gLastSeasonCheck = 0;
+static bool          gLedState       = false;
+
+// ==========================================================================
+// Hilfsfunktionen
+// ==========================================================================
+
+// Grundlautstaerke: aus dem Tagesplan, sonst der eingestellte Wert.
+// 0 bedeutet stumm - dann wird gar nicht erst abgespielt.
+static int baseVolume() {
+  int planned = scheduledVolume();
+  return (planned < 0) ? gCfg.volume : planned;
+}
+
+// Lautstaerke abhaengig von der Distanz: nah = leise, fern = volle Lautstaerke.
+static int volumeForDistance(uint16_t cm) {
+  int full = baseVolume();
+  if (!gCfg.distanceVolume || cm == 0 || full <= 0) return full;
+
+  uint16_t nearCm = gCfg.distNearCm;
+  uint16_t farCm  = gCfg.distFarCm;
+  if (farCm <= nearCm) return full;                 // unsinnig konfiguriert
+
+  int lo = gCfg.minVolume, hi = full;
+  if (lo > hi) lo = hi;                             // Mindestwert nie ueber dem Maximum
+
+  if (cm <= nearCm) return lo;
+  if (cm >= farCm)  return hi;
+  return lo + (int)((long)(hi - lo) * (cm - nearCm) / (farCm - nearCm));
+}
+
+// Aktuelle Distanz, so gut sie verfuegbar ist.
+static uint16_t currentDistance() {
+  if (!gCfg.radarUart || !gRadar.isConnected()) return 0;
+  if (gRadar.movingDetected() && gRadar.movingDistance())     return gRadar.movingDistance();
+  if (gRadar.stationaryDetected() && gRadar.stationaryDistance()) return gRadar.stationaryDistance();
+  return gRadar.detectionDistance();
+}
+
+// Praesenz ermitteln - entweder aus den UART-Daten oder vom OUT-Pin.
+static bool readPresence() {
+  bool useUart = gCfg.useUartTrigger && gCfg.radarUart && gRadar.isConnected();
+
+  if (useUart) {
+    bool mv = gRadar.movingDetected()     && gRadar.movingEnergy()     >= gCfg.minEnergy;
+    bool st = gRadar.stationaryDetected() && gRadar.stationaryEnergy() >= gCfg.minEnergy;
+    return (gCfg.triggerOnMoving && mv) || (gCfg.triggerOnStationary && st);
+  }
+  return digitalRead(RADAR_OUT) == HIGH;
+}
+
+// ==========================================================================
+// Auto-Kalibrierung des Sensors
+// ==========================================================================
+//
+// Der LD2410 misst den leeren Raum aus und setzt danach die Schwellwerte je
+// Gate selbst. Das dauert einige Sekunden, waehrend derer niemand im
+// Erfassungsbereich sein darf. Der Ablauf laeuft hier in loop(), damit der
+// Webserver nicht blockiert - die Oberflaeche pollt nur den Zustand.
+
+uint8_t gCalibState   = 0;      // 0 = aus, 1 = laeuft, 2 = fertig, 3 = Fehler
+char    gCalibMsg[72] = "";
+uint8_t gCalibLeft    = 0;      // verbleibende Sekunden, grob
+
+static unsigned long gCalibPoll  = 0;
+static unsigned long gCalibStart = 0;
+static uint8_t       gCalibSecs  = 10;
+
+bool radarCalibBegin(uint8_t seconds) {
+  if (gCalibState == 1) return true;                 // laeuft schon
+  if (!gCfg.radarUart || !gRadar.isConnected()) {
+    gCalibState = 3;
+    strlcpy(gCalibMsg, "Sensor antwortet nicht", sizeof(gCalibMsg));
+    return false;
+  }
+  if (seconds < 5)  seconds = 5;
+  if (seconds > 60) seconds = 60;
+
+  if (!gRadar.startAutoThreshold(seconds)) {
+    gCalibState = 3;
+    strlcpy(gCalibMsg, "Sensor kennt die Auto-Kalibrierung nicht "
+                       "(Firmware aelter als V2.04)", sizeof(gCalibMsg));
+    logEvent("Auto-Kalibrierung nicht moeglich: %s", gCalibMsg);
+    return false;
+  }
+
+  gCalibSecs  = seconds;
+  gCalibLeft  = seconds;
+  gCalibStart = millis();
+  gCalibPoll  = millis();
+  gCalibState = 1;
+  strlcpy(gCalibMsg, "Messung laeuft - bitte den Bereich verlassen",
+          sizeof(gCalibMsg));
+  logEvent("Auto-Kalibrierung gestartet (%u s)", (unsigned)seconds);
+  return true;
+}
+
+static void radarCalibLoop() {
+  if (gCalibState != 1) return;
+
+  unsigned long el = (millis() - gCalibStart) / 1000UL;
+  gCalibLeft = (el >= gCalibSecs) ? 0 : (uint8_t)(gCalibSecs - el);
+
+  // Erst nach Ablauf der Messzeit fragen, vorher ist die Antwort ohnehin
+  // immer "laeuft" und jede Abfrage stoert den Sensor.
+  if (el < gCalibSecs) return;
+  if (millis() - gCalibPoll < 1500) return;
+  gCalibPoll = millis();
+
+  int st = gRadar.autoThresholdStatus();
+
+  if (st == 2) {
+    // Fertig - die neuen Schwellen aus dem Sensor holen und uebernehmen,
+    // damit die Regler im Dashboard zeigen, was wirklich eingestellt ist.
+    if (gRadar.readConfiguration()) {
+      gCfg.maxMovingGate = gRadar.cfgMaxMovingGate;
+      gCfg.maxStillGate  = gRadar.cfgMaxStillGate;
+      gCfg.holdSeconds   = (uint8_t)min<uint16_t>(gRadar.cfgHoldSeconds, 255);
+      for (int i = 0; i < LD2410_GATES; i++) {
+        gCfg.moveSens[i]  = gRadar.cfgMoveSens[i];
+        gCfg.stillSens[i] = gRadar.cfgStillSens[i];
+      }
+      settingsSave();
+      gCalibState = 2;
+      strlcpy(gCalibMsg, "Fertig - die neuen Werte stehen in den Reglern",
+              sizeof(gCalibMsg));
+      logEvent("Auto-Kalibrierung abgeschlossen");
+    } else {
+      gCalibState = 3;
+      strlcpy(gCalibMsg, "Messung fertig, aber die Werte liessen sich "
+                         "nicht auslesen", sizeof(gCalibMsg));
+      logEvent("Auto-Kalibrierung: Werte nicht lesbar");
+    }
+    return;
+  }
+
+  if (st < 0 || millis() - gCalibStart > (unsigned long)(gCalibSecs + 30) * 1000UL) {
+    gCalibState = 3;
+    strlcpy(gCalibMsg, "Sensor hat die Messung nicht abgeschlossen",
+            sizeof(gCalibMsg));
+    logEvent("Auto-Kalibrierung abgebrochen");
+  }
+}
+
+static void updateLed() {
+  if (!gCfg.ledEnabled) { digitalWrite(STATUS_LED, LOW); return; }
+
+  if (playerIsBusy()) {                        // schnelles Blinken beim Abspielen
+    if (millis() - gLastLedToggle > 180) {
+      gLastLedToggle = millis();
+      gLedState = !gLedState;
+      digitalWrite(STATUS_LED, gLedState);
+    }
+  } else if (gPresenceNow) {                   // dauerhaft an bei Praesenz
+    digitalWrite(STATUS_LED, HIGH);
+    gLedState = true;
+  } else if (netApActive() && !netStaConnected()) {
+    if (millis() - gLastLedToggle > 900) {     // langsames Blinken im Hotspot
+      gLastLedToggle = millis();
+      gLedState = !gLedState;
+      digitalWrite(STATUS_LED, gLedState);
+    }
+  } else {
+    digitalWrite(STATUS_LED, LOW);
+    gLedState = false;
+  }
+}
+
+// BOOT-Taste beim Start laenger als 3 s gedrueckt = alles zuruecksetzen.
+static void checkFactoryButton() {
+  pinMode(RESET_BUTTON, INPUT_PULLUP);
+  if (digitalRead(RESET_BUTTON) != LOW) return;
+
+  Serial.println(F("[reset] Taste erkannt - 3 s halten fuer Werksreset"));
+  unsigned long t0 = millis();
+  while (digitalRead(RESET_BUTTON) == LOW) {
+    if (millis() - t0 > 3000) {
+      Serial.println(F("[reset] Werksreset - alle Einstellungen geloescht"));
+      for (int i = 0; i < 6; i++) {            // sichtbare Rueckmeldung
+        digitalWrite(STATUS_LED, HIGH); delay(90);
+        digitalWrite(STATUS_LED, LOW);  delay(90);
+      }
+      settingsFactoryReset();
+      delay(300);
+      ESP.restart();
+    }
+    delay(20);
+  }
+}
+
+// ==========================================================================
+// setup
+// ==========================================================================
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  Serial.println(F("\n\n=== Birdbox startet ==="));
+
+  pinMode(STATUS_LED, OUTPUT);
+  digitalWrite(STATUS_LED, LOW);
+  pinMode(RADAR_OUT, INPUT);
+
+  checkFactoryButton();
+
+  settingsLoad();
+  statsLoad();
+
+  randomSeed(esp_random());
+
+  // ---------- SD-Karte ----------
+  SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI);
+  if (SD.begin(SD_CS)) {
+    gSdOk = true;
+    soundsScan();
+    if (soundsCount() == 0)
+      logEvent("Warnung: keine Audiodateien auf der SD-Karte");
+  } else {
+    logEvent("FEHLER: SD-Karte nicht gefunden (FAT32? CS an GPIO 5?)");
+  }
+
+  // ---------- Audio ----------
+  playerBegin();
+
+  // ---------- Radar ----------
+  if (gCfg.radarUart) {
+    // Werkseinstellung ist 256000 Baud, manche Module kommen mit 115200.
+    if (!gRadar.begin(Serial2, 256000, RADAR_RX, RADAR_TX)) {
+      logEvent("LD2410C bei 256000 Baud still - versuche 115200");
+      gRadar.begin(Serial2, 115200, RADAR_RX, RADAR_TX);
+    }
+    if (gRadar.isConnected()) {
+      gRadar.readFirmwareVersion();
+      logEvent("LD2410C verbunden (%s)", gRadar.firmware);
+    } else {
+      logEvent("LD2410C antwortet nicht - es wird nur der OUT-Pin ausgewertet");
+    }
+  } else {
+    logEvent("UART deaktiviert - Auswertung nur ueber den OUT-Pin");
+  }
+
+  // ---------- Klimasensor ----------
+  if (gCfg.dhtEnabled) {
+    gDht.begin(DHT_PIN);
+    delay(1200);                 // der erste Lesevorgang braucht Vorlauf
+    if (gDht.read())
+      logEvent("%s an GPIO %d: %.1f Grad, %.0f%% Feuchte",
+               gDht.kindName(), DHT_PIN, gDht.temperature(), gDht.humidity());
+    else
+      logEvent("Klimasensor an GPIO %d antwortet nicht (%s)", DHT_PIN, gDht.lastError());
+  }
+
+  // ---------- Netzwerk & Weboberflaeche ----------
+  netBegin();
+  webBegin();
+  mqttBegin();
+
+  logEvent("Bereit. Dashboard: http://%s", netIpString().c_str());
+  Serial.printf("Dashboard: http://%s  bzw.  http://%s.local\n",
+                netIpString().c_str(), gCfg.hostname);
+}
+
+// ==========================================================================
+// loop
+// ==========================================================================
+
+void loop() {
+  // 1) Wartet der Webserver auf die SD-Karte? Dann Wiedergabe abtreten.
+  sdServeFromLoop();
+
+  // 2) Sensor einlesen (nicht blockierend)
+  if (gCfg.radarUart) gRadar.poll();
+
+  // 3) Audio bedienen - hat Vorrang, damit der Ton nicht stottert
+  playerLoop();
+
+  // 4) Netzwerk, Webserver und MQTT
+  netLoop();
+  webLoop();
+  mqttLoop();
+
+  // 4c) Klimasensor nachlesen
+  dhtLoop();
+
+  // 4b) Einmal pro Stunde pruefen, ob ein anderes Jahreszeit-Set faellig ist
+  if (millis() - gLastSeasonCheck > 3600000UL) {
+    gLastSeasonCheck = millis();
+    setsApplyAuto();
+  }
+
+  // 5) Ende der Wiedergabe erkennen und Sperrzeit starten
+  bool busy = playerIsBusy();
+  if (gWasBusy && !busy) {
+    gLastPlayEnd = millis();
+    mqttPublishEvent("play_end");
+    logEvent("Sperrzeit laeuft (%lu s)", (unsigned long)(gCfg.cooldownMs / 1000));
+  }
+  gWasBusy = busy;
+
+  // 6) Praesenz auswerten
+  bool presence = readPresence();
+  if (presence != gPrevPresence) mqttPublishEvent(presence ? "presence_on" : "presence_off");
+  if (presence && !gPrevPresence) {
+    gStats.triggers++;
+    statsMarkDirty();
+    gLastTriggerDist = currentDistance();
+  }
+  gPrevPresence = presence;
+  gPresenceNow  = presence;
+
+  // 6b) Auto-Kalibrierung weiterfuehren, falls angefordert
+  radarCalibLoop();
+
+  // 7) Ausloesen
+  if (gCfg.ambientMode) {
+    // Ambient-Modus: ein durchgehender Klangteppich, solange jemand da ist.
+    // Keine Sperrzeit - die waere hier sinnlos, es soll ja nicht neu
+    // ausgeloest, sondern nur gehalten werden.
+    bool erlaubt = gCfg.enabled && !isQuietTime() && baseVolume() > 0;
+
+    // Ohne Hoechstdauer endet der Klang nur, wenn niemand mehr da ist - dann
+    // braucht es keine Sperrzeit. Mit Hoechstdauer schon, sonst startet er
+    // sofort neu, solange die Person noch im Raum steht.
+    bool sperre = gCfg.maxPlaySec > 0 && gLastPlayEnd &&
+                  millis() - gLastPlayEnd < gCfg.cooldownMs;
+
+    if (presence && erlaubt && !sperre && !busy && !sdIsRequested() &&
+        soundsEnabledCount() > 0) {
+      uint16_t d = currentDistance();
+      gLastTriggerDist = d;
+      int v = gCfg.ambientVolume ? gCfg.ambientVolume : volumeForDistance(d);
+      if (playerPlayAmbient(v)) { mqttPublishEvent("play_start"); mqttPublishDuet(); }
+    } else if (playerIsAmbient() && (!presence || !erlaubt)) {
+      playerStop(true);                       // blendet aus, statt abzubrechen
+    }
+  } else if (presence && !busy && !sdIsRequested()) {
+    if (!gCfg.enabled) {
+      // Master-Schalter aus - nichts tun.
+    } else if (isQuietTime()) {
+      static unsigned long lastQuietLog = 0;
+      if (millis() - lastQuietLog > 60000) {
+        lastQuietLog = millis();
+        gStats.suppressedQuiet++;
+        statsMarkDirty();
+        logEvent("Praesenz erkannt, aber Nachtruhe aktiv");
+      }
+    } else if (gLastPlayEnd && millis() - gLastPlayEnd < gCfg.cooldownMs) {
+      static unsigned long lastCoolLog = 0;
+      if (millis() - lastCoolLog > 30000) {
+        lastCoolLog = millis();
+        gStats.suppressedCooldown++;
+        statsMarkDirty();
+      }
+    } else if (soundsEnabledCount() > 0 && baseVolume() > 0) {
+      uint16_t d = currentDistance();
+      gLastTriggerDist = d;
+      // Nur der eigene, durch Praesenz ausgeloeste Ruf wird gemeldet. Eine
+      // Antwort meldet nichts, sonst rufen sich zwei Boxen endlos zu.
+      if (playerPlayRandom(volumeForDistance(d))) { mqttPublishEvent("play_start"); mqttPublishDuet(); }
+    }
+  }
+
+  // 7b) Duett: auf den Ruf der anderen Box antworten
+  String duetFrom;
+  if (mqttDuetDue(duetFrom)) {
+    if (gCfg.enabled && !gCfg.ambientMode && !isQuietTime() &&
+        !playerIsBusy() && !sdIsRequested() &&
+        soundsEnabledCount() > 0 && baseVolume() > 0) {
+      if (playerPlayRandom(baseVolume())) {
+        mqttPublishEvent("duet_reply");
+        logEvent("Duett: Antwort auf %s", duetFrom.c_str());
+      }
+    }
+  }
+
+  // 8) Lautstaerke waehrend der Wiedergabe nachfuehren
+  bool festeAmbientLautstaerke = gCfg.ambientMode && gCfg.ambientVolume > 0;
+  if (busy && gCfg.distanceVolume && !festeAmbientLautstaerke &&
+      millis() - gLastVolUpdate > 500) {
+    gLastVolUpdate = millis();
+    uint16_t d = currentDistance();
+    if (d) playerSetTargetVolume(volumeForDistance(d));
+  }
+
+  // 9) LED und Statistik
+  updateLed();
+  statsSaveIfDirty();
+
+  // 10) Alle 30 s eine Zeile auf die serielle Schnittstelle. Kostet nichts und
+  //     zeigt bei Problemen sofort, ob die Box noch lebt, ob der Speicher
+  //     wegbroeckelt und ob das WLAN noch steht.
+  static unsigned long lastHealth = 0;
+  if (millis() - lastHealth > 30000) {
+    lastHealth = millis();
+    Serial.printf("[health] up=%lus heap=%u min=%u wifi=%s ip=%s rssi=%d ap=%d\n",
+                  millis() / 1000UL,
+                  (unsigned)ESP.getFreeHeap(),
+                  (unsigned)ESP.getMinFreeHeap(),
+                  netStaConnected() ? "ok" : "weg",
+                  netIpString().c_str(),
+                  netRssi(),
+                  netApActive() ? 1 : 0);
+  }
+}
