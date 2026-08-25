@@ -1,0 +1,141 @@
+<article>
+
+  <p class="crumb">Project</p>
+  <h1>Troubleshooting</h1>
+  <p class="lede">Symptom, first place to look. The setup wizard usually names the faulty
+     module before you need this page.</p>
+
+  <h2 id="audio">Sound</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>No sound at all</td>
+            <td class="note"><code>SD</code> pin of the MAX98357A must be <b>unconnected</b>. Then check I2S: DIN 22, BCLK 26, LRC 25.</td></tr>
+        <tr><td>Crackling, or playback cuts out</td>
+            <td class="note">Electrolytic missing, too small or too far away. Or the supply is too weak.</td></tr>
+        <tr><td>Reboots while playing</td>
+            <td class="note">Same cause. The wizard shows the reset reason. <code>brownout</code> confirms it.</td></tr>
+        <tr><td>Thin, tinny sound</td>
+            <td class="note">Speaker not sealed against the front panel.</td></tr>
+        <tr><td>Hum in the speaker</td>
+            <td class="note">Ground daisy-chained instead of star-wired.</td></tr>
+        <tr><td>File is rejected</td>
+            <td class="note">WAV only: PCM, 16 bit, mono, 22050 Hz. See <a href="../guide/#p2">phase 2</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="card">SD card</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>Card not found</td>
+            <td class="note">FAT32, 32 GB max, CS on GPIO 5. Module on <b>3.3 V</b>, not 5 V.</td></tr>
+        <tr><td>Card found, no sounds</td>
+            <td class="note">Files in a subfolder or still MP3. WAV goes in the root directory.</td></tr>
+        <tr><td>Files with odd names are skipped</td>
+            <td class="note">No accents, spaces or special characters in file names.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="radar">Radar sensor</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>Sensor does not answer over UART</td>
+            <td class="note">TX/RX swapped. Sensor TX to GPIO 16, sensor RX to GPIO 17. Otherwise baud rate: 256000, then 115200.</td></tr>
+        <tr><td>Triggers constantly</td>
+            <td class="note">Lower the max gate, raise the sensitivity value. Check for a fan, curtain or plant.</td></tr>
+        <tr><td>Never triggers</td>
+            <td class="note">Antenna side wrong way round, or speaker magnet in the beam.</td></tr>
+        <tr><td>Chirps for no reason</td>
+            <td class="note">Front wall too thick or sensor too close. 5 mm air, 2 mm wall.</td></tr>
+        <tr><td>Notices arrival, then forgets you</td>
+            <td class="note">Raise the max stationary gate, or lower the stillness sensitivity value.</td></tr>
+        <tr><td>Range changed after assembly</td>
+            <td class="note">Normal. The enclosure attenuates. Re-run the wizard with the case closed. See <a href="../sensor/#tuning">tuning</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="network">Network and dashboard</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>Dashboard unreachable</td>
+            <td class="note">Use the IP instead of <code>birdbox.local</code>. Assign a fixed address in the router.</td></tr>
+        <tr><td>Access point does not appear</td>
+            <td class="note">WiFi is already stored. Hold BOOT during power-up for three seconds to clear it.</td></tr>
+        <tr><td>No time, schedule inactive</td>
+            <td class="note">No route to the time server. Without a clock the schedule stays off.</td></tr>
+        <tr><td>Settings gone after an update</td>
+            <td class="note">Should not happen. Settings grow by appending and older layouts are migrated. Report it with the version you came from.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="mqtt">MQTT and Home Assistant</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>Status says <code>broker unreachable</code></td>
+            <td class="note">Wrong address. In Docker use the <b>host IP</b>. See <a href="../home-assistant/#broker-b">variant B</a>.</td></tr>
+        <tr><td>Status says <code>wrong user or password</code></td>
+            <td class="note">Broker account, not your HA login. Restart the container after <code>mosquitto_passwd</code>.</td></tr>
+        <tr><td>Mosquitto restarts in a loop</td>
+            <td class="note"><code>passwd</code> missing or not readable by UID 1883.</td></tr>
+        <tr><td>Device does not appear in HA</td>
+            <td class="note">Autodiscovery off, or HA is on a different broker.</td></tr>
+        <tr><td>Climate sensor missing in HA</td>
+            <td class="note">Entities register only once the DHT answers. Enable it under Sensor → Climate.</td></tr>
+        <tr><td>Box goes silent towards HA after a restart</td>
+            <td class="note">Mosquitto watchdog is off. The birds keep playing, so it is noticed late.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="flashing">Flashing and updates</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Symptom</th><th>Where to look first</th></tr></thead>
+      <tbody>
+        <tr><td>Upload fails</td>
+            <td class="note">Disconnect external 5 V. Use a data cable. Close the serial monitor. Hold BOOT.</td></tr>
+        <tr><td>Compiler says the sketch is too big</td>
+            <td class="note">Wrong partition scheme. Use <b>Minimal SPIFFS (1.9MB APP with OTA)</b>.</td></tr>
+        <tr><td>Web installer shows nothing</td>
+            <td class="note">Chrome or Edge on a desktop, over HTTPS. Firefox and Safari have no Web Serial.</td></tr>
+        <tr><td>Update check fails</td>
+            <td class="note">No route to <code>api.github.com</code>, or no <code>birdbox-app.bin</code> attached to the release.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="reset">Starting over</h2>
+
+  <p>Hold <b>BOOT</b> while powering up and keep holding for three seconds. The LED blinks six
+     times, every setting is cleared and the access point <b>Birdbox</b> is back. Sound files
+     on the SD card are untouched, and the gate settings stay in the sensor.</p>
+
+  <p>Still stuck? Open an issue with firmware version, wizard output and the serial log at
+     115200 baud:
+     <a href="https://github.com/leotrax3d/birdbox/issues">github.com/leotrax3d/birdbox/issues</a>.</p>
+
+  <div class="pager">
+    <a href="../home-assistant/"><span class="lbl">Previous</span>Home Assistant &amp; MQTT</a>
+    <a class="r" href="../changelog/"><span class="lbl">Next</span>Changelog</a>
+  </div>
+
+</article>

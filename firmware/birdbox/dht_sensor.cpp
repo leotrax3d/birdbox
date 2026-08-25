@@ -150,10 +150,10 @@ void dhtLoop() {
   gDht.read();
 
   if (gDht.valid() && !warVerbunden)
-    logEvent("%s erkannt: %.1f Grad, %.0f%% Feuchte",
+    logEvent("%s detected: %.1f C, %.0f%% humidity",
              gDht.kindName(), gDht.temperature(), gDht.humidity());
   else if (!gDht.valid() && warVerbunden)
-    logEvent("Klimasensor antwortet nicht mehr (%s)", gDht.lastError());
+    logEvent("Climate sensor stopped answering (%s)", gDht.lastError());
 }
 
 float dhtTempCorrected() {

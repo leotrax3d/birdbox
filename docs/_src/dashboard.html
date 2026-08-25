@@ -1,0 +1,109 @@
+<article>
+
+  <p class="crumb">Reference</p>
+  <h1>Dashboard</h1>
+  <p class="lede">Everything is configured in the browser. Six tabs, a setup wizard, and a
+     backup file.</p>
+
+  <p>Reachable at <code>http://birdbox.local</code> or the box IP. Before WiFi is configured,
+     at <code>http://192.168.4.1</code> in the access point. Language switch is in the header.</p>
+
+  <h2 id="tabs">Tabs</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Tab</th><th>Contents</th></tr></thead>
+      <tbody>
+        <tr><td><b>Status</b></td><td class="note">Live presence, distance and energy. Master switch, base volume, fade times, cooldown, maximum play duration, counters.</td></tr>
+        <tr><td><b>Sounds</b></td><td class="note">Set selection, drag and drop upload, enable or disable individual files, rename, delete, test play. Ambient mode.</td></tr>
+        <tr><td><b>Sensor</b></td><td class="note">UART on or off, trigger source, range in gates, sensitivity for all nine gates, live bars, auto-calibration, distance-dependent volume, climate sensor.</td></tr>
+        <tr><td><b>Schedule</b></td><td class="note">NTP and time zone, four volume windows, night quiet, event log.</td></tr>
+        <tr><td><b>WiFi</b></td><td class="note">Scan, connect, hostname, access point name and password.</td></tr>
+        <tr><td><b>System</b></td><td class="note">Setup wizard, memory and SD info, MQTT, updates, backup, optional login, restart, factory reset.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="wizard">Setup wizard</h2>
+
+  <p>Under <b>System → Check all components</b>. Nine steps, each reporting whether the part
+     answers. It replaces separate test sketches. The step table is in the
+     <a href="../guide/#p7">build guide, phase 7</a>.</p>
+
+  <h2 id="sets">Sound sets</h2>
+
+  <p>A set is a folder on the SD card. Files in the root are the default set. Folders such as
+     <code>/spring</code> or <code>/winter</code> become selectable sets, and the box can
+     switch between them by date.</p>
+
+  <p>Files can be disabled individually without deleting them. Playback picks randomly from
+     the enabled files of the active set.</p>
+
+  <h2 id="schedule">Schedule</h2>
+
+  <p>Four time windows, each with its own volume. Outside them the box stays quiet. The clock
+     comes from NTP. Without a working clock the schedule stays inactive and the box always
+     plays.</p>
+
+  <h2 id="backup">Backup</h2>
+
+  <p><b>System → Backup</b> writes all settings to a file, including WiFi and MQTT
+     credentials. Restoring accepts the same file. Sound files are not part of it.</p>
+
+  <div class="note-box warn">
+    <span class="tag">Credentials in plain text</span>
+    <p>The backup file contains the WiFi and MQTT passwords. Treat it accordingly.</p>
+  </div>
+
+  <h2 id="architecture">What is in the firmware</h2>
+
+  <p>No external libraries. Everything below is part of the sketch.</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Files<span><code>firmware/birdbox/</code></span></caption>
+      <thead><tr><th>File</th><th>Contents</th></tr></thead>
+      <tbody>
+        <tr><td><code>birdbox.ino</code></td><td class="note">setup and loop, trigger logic</td></tr>
+        <tr><td><code>config.h</code></td><td class="note">pins, limits, settings struct</td></tr>
+        <tr><td><code>settings.cpp</code></td><td class="note">NVS storage, migration, counters</td></tr>
+        <tr><td><code>player.h/.cpp</code></td><td class="note">sound list, sets, playback with fade, ambient mode</td></tr>
+        <tr><td><code>wav_player.h/.cpp</code></td><td class="note">WAV decoding, test tone, I2S output</td></tr>
+        <tr><td><code>ld2410_driver.h/.cpp</code></td><td class="note">UART driver, engineering mode, auto-calibration</td></tr>
+        <tr><td><code>netmgr.h/.cpp</code></td><td class="note">WiFi, access point fallback, captive portal, mDNS, NTP, schedule</td></tr>
+        <tr><td><code>mqtt.h/.cpp</code></td><td class="note">MQTT client, Home Assistant discovery, duet</td></tr>
+        <tr><td><code>dht_sensor.h/.cpp</code></td><td class="note">DHT11 and DHT22, type detected at runtime</td></tr>
+        <tr><td><code>ota_update.h/.cpp</code></td><td class="note">GitHub release check and install</td></tr>
+        <tr><td><code>web_api.h/.cpp</code></td><td class="note">HTTP routes, JSON API, upload, self-test, backup, OTA</td></tr>
+        <tr><td><code>web_ui.h</code></td><td class="note">generated, the gzipped dashboard</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Written instead of imported<span>Reasons, not preferences</span></caption>
+      <thead><tr><th>Instead of</th><th>Written in</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><code>ESP32-audioI2S</code></td><td><code>wav_player.cpp</code></td>
+            <td class="note">About 700 kB saved, which is what makes OTA fit. Costs MP3 support.</td></tr>
+        <tr><td><code>ld2410</code></td><td><code>ld2410_driver.cpp</code></td>
+            <td class="note">The dashboard needs engineering mode and reading back the sensor configuration.</td></tr>
+        <tr><td><code>ESPAsyncWebServer</code></td><td><code>web_api.cpp</code></td>
+            <td class="note">Two dependencies saved. Everything runs in the same task as <code>loop()</code>, so audio and file access need no synchronisation.</td></tr>
+        <tr><td><code>ArduinoJson</code></td><td><code>web_api.cpp</code></td>
+            <td class="note">The API takes form fields and only emits JSON. No parser needed.</td></tr>
+        <tr><td><code>PubSubClient</code></td><td><code>mqtt.cpp</code></td>
+            <td class="note">QoS 0 with last will is all Home Assistant needs.</td></tr>
+        <tr><td><code>WiFiManager</code></td><td><code>netmgr.cpp</code></td>
+            <td class="note">About 240 lines, and it matches the dashboard exactly.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <a href="../sensor/"><span class="lbl">Previous</span>Radar sensor</a>
+    <a class="r" href="../home-assistant/"><span class="lbl">Next</span>Home Assistant &amp; MQTT</a>
+  </div>
+
+</article>

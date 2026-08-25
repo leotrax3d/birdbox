@@ -42,12 +42,12 @@ static void startAp() {
   gDnsRunning = true;
   gApActive   = true;
 
-  logEvent("Hotspot aktiv: %s (%s)", gCfg.apSsid, WiFi.softAPIP().toString().c_str());
+  logEvent("Access point up: %s (%s)", gCfg.apSsid, WiFi.softAPIP().toString().c_str());
 }
 
 static void stopAp() {
   if (!gApActive) return;
-  logEvent("Hotspot wird abgeschaltet, Box haengt im WLAN");
+  logEvent("Closing access point, box is on WiFi");
 
   dnsServer.stop();
   gDnsRunning = false;
@@ -82,16 +82,16 @@ static void startMdns(bool force) {
   if (MDNS.begin(gCfg.hostname)) {
     MDNS.addService("http", "tcp", 80);
     gMdnsRunning = true;
-    logEvent("Erreichbar als http://%s.local", gCfg.hostname);
+    logEvent("Reachable at http://%s.local", gCfg.hostname);
   } else {
-    logEvent("mDNS liess sich nicht starten - bitte die IP-Adresse nutzen");
+    logEvent("mDNS failed to start, use the IP address");
   }
 }
 
 static void syncTime() {
   if (!gCfg.ntpServer[0]) return;
   configTzTime(gCfg.tz, gCfg.ntpServer, "time.nist.gov");
-  logEvent("Zeitabgleich gestartet (%s)", gCfg.ntpServer);
+  logEvent("Time sync started (%s)", gCfg.ntpServer);
 }
 
 // ==========================================================================
@@ -104,21 +104,21 @@ void netBegin() {
   if (gCfg.wifiSsid[0]) {
     WiFi.mode(WIFI_STA);
     WiFi.begin(gCfg.wifiSsid, gCfg.wifiPass);
-    logEvent("Verbinde mit WLAN %s ...", gCfg.wifiSsid);
+    logEvent("Connecting to WiFi %s ...", gCfg.wifiSsid);
 
     unsigned long t0 = millis();
     while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(200);
 
     if (WiFi.status() == WL_CONNECTED) {
       gStaOkSince = millis();
-      logEvent("Verbunden, IP %s", WiFi.localIP().toString().c_str());
+      logEvent("Connected, IP %s", WiFi.localIP().toString().c_str());
       startMdns();
       syncTime();
       return;
     }
-    logEvent("WLAN-Verbindung fehlgeschlagen - Hotspot wird geoeffnet");
+    logEvent("WiFi connection failed, opening access point");
   } else {
-    logEvent("Noch kein WLAN eingerichtet - Hotspot wird geoeffnet");
+    logEvent("No WiFi configured yet, opening access point");
   }
 
   startAp();
@@ -134,7 +134,7 @@ void netLoop() {
     gStaLostSince = 0;
     if (!gStaOkSince) {
       gStaOkSince = millis();
-      logEvent("WLAN verbunden, IP %s", WiFi.localIP().toString().c_str());
+      logEvent("WiFi connected, IP %s", WiFi.localIP().toString().c_str());
       startMdns(true);
       syncTime();
     }
@@ -154,7 +154,7 @@ void netLoop() {
     if (!gApActive && gCfg.wifiSsid[0] && millis() - gStaLostSince < STA_LOST_GRACE) {
       // noch abwarten
     } else if (!gApActive) {
-      logEvent("WLAN seit %lu s weg - Hotspot wird geoeffnet",
+      logEvent("WiFi gone for %lu s, opening access point",
                (millis() - gStaLostSince) / 1000UL);
       startAp();
     }
@@ -168,7 +168,7 @@ void netLoop() {
 
   if (!gTimeSynced && timeIsValid()) {
     gTimeSynced = true;
-    logEvent("Uhrzeit synchronisiert: %s", timeString().c_str());
+    logEvent("Clock synchronised: %s", timeString().c_str());
   }
 }
 
@@ -193,7 +193,7 @@ String netStatusText() {
 }
 
 bool netTryConnect(const String &ssid, const String &pass, uint32_t timeoutMs) {
-  logEvent("Teste Verbindung zu %s ...", ssid.c_str());
+  logEvent("Testing connection to %s ...", ssid.c_str());
 
   // AP nicht abschalten - sonst verliert der Nutzer waehrend des Tests die Seite.
   WiFi.mode(gApActive ? WIFI_AP_STA : WIFI_STA);
@@ -206,7 +206,7 @@ bool netTryConnect(const String &ssid, const String &pass, uint32_t timeoutMs) {
     wl_status_t st = WiFi.status();
     if (st == WL_CONNECTED) {
       gStaOkSince = millis();
-      logEvent("Verbindung ok, IP %s", WiFi.localIP().toString().c_str());
+      logEvent("Connection ok, IP %s", WiFi.localIP().toString().c_str());
       startMdns(true);
       syncTime();
       return true;
@@ -215,7 +215,7 @@ bool netTryConnect(const String &ssid, const String &pass, uint32_t timeoutMs) {
     delay(150);
   }
 
-  logEvent("Verbindung zu %s fehlgeschlagen", ssid.c_str());
+  logEvent("Connection to %s failed", ssid.c_str());
   if (!gApActive) startAp();
   return false;
 }

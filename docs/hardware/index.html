@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware and wiring · birdbox</title>
+<meta name="description" content="Parts list, pinout, every connection, power supply and enclosure dimensions for the birdbox.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15191d" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hardware and wiring · birdbox">
+<meta property="og:description" content="Parts list, pinout, every connection, power supply and enclosure dimensions for the birdbox.">
+<meta property="og:url" content="https://leotrax3d.github.io/birdbox/hardware/">
+<link rel="canonical" href="https://leotrax3d.github.io/birdbox/hardware/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128038;</text></svg>">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+  </button>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.1</span></a>
+  <nav>
+    <a class="hide-sm" href="../guide/">Build guide</a>
+    <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<div class="shell">
+
+<aside class="sidebar">
+  <h4>Start here</h4>
+  <ul>
+    <li><a href="../">Overview</a></li>
+    <li><a href="../firmware/">Firmware &amp; flashing</a></li>
+    <li><a href="../guide/">Build guide</a></li>
+  </ul>
+  <h4>Reference</h4>
+  <ul>
+    <li><a href="../hardware/" aria-current="page">Hardware &amp; wiring</a></li>
+    <li><a href="../sensor/">Radar sensor</a></li>
+    <li><a href="../dashboard/">Dashboard</a></li>
+    <li><a href="../home-assistant/">Home Assistant &amp; MQTT</a></li>
+  </ul>
+  <h4>Project</h4>
+  <ul>
+    <li><a href="../troubleshooting/">Troubleshooting</a></li>
+    <li><a href="../changelog/">Changelog</a></li>
+    <li><a href="https://github.com/leotrax3d/birdbox">Source on GitHub</a></li>
+  </ul>
+</aside>
+
+<div class="main">
+<article>
+
+  <p class="crumb">Reference</p>
+  <h1>Hardware and wiring</h1>
+  <p class="lede">Parts, pinout, connections, power supply, enclosure dimensions.</p>
+
+  <h2 id="parts">Parts</h2>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Bill of materials<span>The capacitors are not optional</span></caption>
+      <thead><tr><th>Part</th><th>Spec</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>ESP32 DevKit V1</td><td class="note">38 pins</td><td class="note">The 30-pin variant has a different pin spacing</td></tr>
+        <tr><td>MAX98357A</td><td class="note">I2S, 3 W mono</td><td class="note">Natively 3.3 V logic, powered from 5 V</td></tr>
+        <tr><td>microSD module</td><td class="note">SPI, <b>3.3 V</b></td><td class="note">5 V modules need a level shifter</td></tr>
+        <tr><td>microSD card</td><td class="note">≤ 32 GB, FAT32</td><td class="note">Larger cards cannot be formatted as FAT32</td></tr>
+        <tr><td>HLK-LD2410C</td><td class="note">24 GHz presence radar</td><td class="note">Antenna side is the one with the meander pattern</td></tr>
+        <tr><td>Speaker</td><td class="note">4 or 8 Ω, 3 W</td><td class="note">40 mm fits the reference enclosure</td></tr>
+        <tr><td>Electrolytic capacitor</td><td class="note">1000 µF / 16 V</td><td class="note">Without it the ESP32 browns out on the first loud note</td></tr>
+        <tr><td>Ceramic capacitor</td><td class="note">100 nF</td><td class="note">Directly at the amplifier VIN pins</td></tr>
+        <tr><td>Power supply</td><td class="note">5 V / 2 A USB</td><td class="note">60 mA idle, peaks to 300 mA</td></tr>
+        <tr><td>USB-C panel socket</td><td class="note">power only</td><td class="note">See <a href="#power">power supply</a> about the CC resistors</td></tr>
+        <tr><td>Rocker switch</td><td class="note">KCD11</td><td class="note">In the 5 V line only</td></tr>
+        <tr><td>DHT11 or DHT22</td><td class="note">optional</td><td class="note">Three-pin variant, data on GPIO 4</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="pinout">Pinout</h2>
+
+  <div class="tablewrap">
+    <table>
+      <caption>ESP32 assignment<span>Matches <code>config.h</code> in the firmware</span></caption>
+      <thead><tr><th>GPIO</th><th>Signal</th><th>Goes to</th></tr></thead>
+      <tbody>
+        <tr><td><code>22</code></td><td><span class="swatch" style="background:var(--wire-i2s)"></span>I2S DIN</td><td class="note">MAX98357A, audio data</td></tr>
+        <tr><td><code>26</code></td><td><span class="swatch" style="background:var(--wire-i2s)"></span>I2S BCLK</td><td class="note">MAX98357A, bit clock</td></tr>
+        <tr><td><code>25</code></td><td><span class="swatch" style="background:var(--wire-i2s)"></span>I2S LRC</td><td class="note">MAX98357A, word clock</td></tr>
+        <tr><td><code>19</code></td><td><span class="swatch" style="background:var(--wire-spi)"></span>SPI MISO</td><td class="note">microSD, card to ESP32</td></tr>
+        <tr><td><code>23</code></td><td><span class="swatch" style="background:var(--wire-spi)"></span>SPI MOSI</td><td class="note">microSD, ESP32 to card</td></tr>
+        <tr><td><code>18</code></td><td><span class="swatch" style="background:var(--wire-spi)"></span>SPI SCK</td><td class="note">microSD, clock</td></tr>
+        <tr><td><code>5</code></td><td><span class="swatch" style="background:var(--wire-spi)"></span>SPI CS</td><td class="note">microSD, chip select</td></tr>
+        <tr><td><code>27</code></td><td><span class="swatch" style="background:var(--wire-uart)"></span>Radar OUT</td><td class="note">LD2410C, presence, 3.3 V level</td></tr>
+        <tr><td><code>16</code></td><td><span class="swatch" style="background:var(--wire-uart)"></span>UART RX2</td><td class="note">LD2410C <b>TX</b>, crossed</td></tr>
+        <tr><td><code>17</code></td><td><span class="swatch" style="background:var(--wire-uart)"></span>UART TX2</td><td class="note">LD2410C <b>RX</b>, crossed</td></tr>
+        <tr><td><code>4</code></td><td>DHT data</td><td class="note">optional climate sensor, marked <code>D4</code></td></tr>
+        <tr><td><code>2</code></td><td>Status LED</td><td class="note">on the board itself</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="signals">Signal plan</h2>
+
+  <ul class="legend">
+    <li><i style="background:var(--wire-i2s)"></i> I2S · audio</li>
+    <li><i style="background:var(--wire-spi)"></i> SPI · SD card</li>
+    <li><i style="background:var(--wire-uart)"></i> sensor</li>
+    <li><i style="background:var(--wire-33)"></i> 3.3 V</li>
+  </ul>
+
+  <figure>
+    <div class="scroller">
+      <svg viewBox="0 0 1010 600" role="img"
+           aria-label="Signal plan: ESP32 GPIO 22, 26 and 25 go to DIN, BCLK and LRC of the MAX98357A; GPIO 19, 23, 18 and 5 to MISO, MOSI, SCK and CS of the SD module, which takes its 3.3 volts from the ESP32; GPIO 27 to OUT of the LD2410C, GPIO 16 receives from the sensor TX and GPIO 17 sends to the sensor RX.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--wire-uart)"/>
+          </marker>
+          <marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--wire-uart)"/>
+          </marker>
+        </defs>
+
+        <rect x="60" y="96" width="182" height="452" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.8"/>
+        <text x="151" y="82" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="15" font-weight="600" fill="currentColor">ESP32 DevKit V1</text>
+
+        <line x1="242" y1="150" x2="620" y2="150" stroke="var(--wire-i2s)" stroke-width="2.4"/>
+        <line x1="242" y1="185" x2="620" y2="185" stroke="var(--wire-i2s)" stroke-width="2.4"/>
+        <line x1="242" y1="220" x2="620" y2="220" stroke="var(--wire-i2s)" stroke-width="2.4"/>
+        <text x="228" y="146" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 22</text>
+        <text x="228" y="181" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 26</text>
+        <text x="228" y="216" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 25</text>
+
+        <line x1="242" y1="272" x2="620" y2="277" stroke="var(--wire-33)" stroke-width="2.4"/>
+        <text x="228" y="268" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="var(--wire-33)">3V3</text>
+
+        <line x1="242" y1="302" x2="620" y2="307" stroke="var(--wire-spi)" stroke-width="2.4"/>
+        <line x1="242" y1="332" x2="620" y2="337" stroke="var(--wire-spi)" stroke-width="2.4"/>
+        <line x1="242" y1="362" x2="620" y2="367" stroke="var(--wire-spi)" stroke-width="2.4"/>
+        <line x1="242" y1="392" x2="620" y2="396" stroke="var(--wire-spi)" stroke-width="2.4"/>
+        <text x="228" y="298" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 19</text>
+        <text x="228" y="328" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 23</text>
+        <text x="228" y="358" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 18</text>
+        <text x="228" y="388" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 5</text>
+
+        <line x1="242" y1="442" x2="620" y2="447" stroke="var(--wire-uart)" stroke-width="2.4"/>
+        <line x1="620" y1="480" x2="246" y2="477" stroke="var(--wire-uart)" stroke-width="2.4" marker-end="url(#al)"/>
+        <line x1="242" y1="512" x2="616" y2="514" stroke="var(--wire-uart)" stroke-width="2.4" marker-end="url(#ar)"/>
+        <text x="228" y="438" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 27</text>
+        <text x="228" y="473" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 16</text>
+        <text x="228" y="508" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GPIO 17</text>
+        <text x="150" y="536" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--ink-3)">16 = RX2 · 17 = TX2</text>
+
+        <rect x="620" y="112" width="222" height="132" rx="4" fill="var(--bg)" stroke="var(--wire-i2s)" stroke-width="1.8"/>
+        <text x="731" y="100" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14.5" font-weight="600" fill="currentColor">MAX98357A</text>
+        <text x="634" y="155" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">DIN</text>
+        <text x="634" y="190" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">BCLK</text>
+        <text x="634" y="225" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">LRC</text>
+        <text x="828" y="155" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12" fill="var(--ink-3)">SD → open!</text>
+        <text x="828" y="190" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="12" fill="var(--ink-3)">GAIN → open</text>
+
+        <line x1="842" y1="215" x2="890" y2="215" stroke="currentColor" stroke-width="2.2"/>
+        <rect x="890" y="182" width="86" height="66" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="933" y="208" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="currentColor">speaker</text>
+        <text x="933" y="226" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--ink-3)">4 Ω / 3 W</text>
+        <text x="866" y="207" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--ink-3)">+ −</text>
+
+        <rect x="620" y="258" width="222" height="156" rx="4" fill="var(--bg)" stroke="var(--wire-spi)" stroke-width="1.8"/>
+        <text x="731" y="248" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14.5" font-weight="600" fill="currentColor">microSD module</text>
+        <text x="634" y="282" font-family="JetBrains Mono,monospace" font-size="12.5" fill="var(--wire-33)">VCC 3.3 V</text>
+        <text x="634" y="312" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">MISO</text>
+        <text x="634" y="342" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">MOSI</text>
+        <text x="634" y="372" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">SCK</text>
+        <text x="634" y="401" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">CS</text>
+        <text x="828" y="401" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--ink-3)">FAT32 · max 32 GB</text>
+
+        <rect x="620" y="428" width="222" height="112" rx="4" fill="var(--bg)" stroke="var(--wire-uart)" stroke-width="1.8"/>
+        <text x="731" y="418" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14.5" font-weight="600" fill="currentColor">LD2410C</text>
+        <text x="634" y="452" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">OUT</text>
+        <text x="634" y="485" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">TX</text>
+        <text x="634" y="519" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">RX</text>
+        <text x="828" y="452" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--ink-3)">3.3 V level</text>
+        <text x="828" y="519" text-anchor="end" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--wire-uart)">crossed!</text>
+
+        <text x="60" y="580" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+          Power for all modules: see below. Only the signal lines are drawn here.
+        </text>
+      </svg>
+    </div>
+    <figcaption>
+      Arrows show data direction. <b>Sensor TX goes to GPIO 16</b>, <b>GPIO 17 goes to sensor
+      RX</b>. Swapped, the sensor never answers. This is the most common wiring mistake on
+      this module.
+    </figcaption>
+  </figure>
+
+  <h2 id="connections">Every connection</h2>
+
+  <div class="tablewrap">
+    <table>
+      <caption>MAX98357A<span>I2S amplifier, natively 3.3 V</span></caption>
+      <thead><tr><th>Module</th><th>ESP32</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--wire-5v)"></span><code>VIN</code></td><td><code>5V / VIN</code></td><td class="note"></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note"></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-i2s)"></span><code>DIN</code></td><td><code>GPIO 22</code></td><td class="note">Audio data</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-i2s)"></span><code>BCLK</code></td><td><code>GPIO 26</code></td><td class="note">Bit clock</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-i2s)"></span><code>LRC</code></td><td><code>GPIO 25</code></td><td class="note">Word clock</td></tr>
+        <tr><td><code>SD</code></td><td></td><td class="note"><b>Leave unconnected.</b> Tied to GND the module is mute.</td></tr>
+        <tr><td><code>GAIN</code></td><td></td><td class="note">open = 9 dB, to GND = 12 dB</td></tr>
+        <tr><td><code>+ / −</code></td><td></td><td class="note">Speaker. Neither side goes to GND.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>microSD module<span>SPI, explicitly 3.3 V</span></caption>
+      <thead><tr><th>Module</th><th>ESP32</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--wire-33)"></span><code>VCC</code></td><td><code>3V3</code></td><td class="note"><b>not 5 V</b></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note"></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MISO</code></td><td><code>GPIO 19</code></td><td class="note">card → ESP32</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MOSI</code></td><td><code>GPIO 23</code></td><td class="note">ESP32 → card</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>SCK</code></td><td><code>GPIO 18</code></td><td class="note">clock</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>CS</code></td><td><code>GPIO 5</code></td><td class="note">chip select</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>LD2410C<span>24 GHz radar, sees through plastic</span></caption>
+      <thead><tr><th>Sensor</th><th>ESP32</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--wire-5v)"></span><code>VCC</code></td><td><code>5V / VIN</code></td><td class="note">draws about 25 mA continuously</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note"></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-uart)"></span><code>OUT</code></td><td><code>GPIO 27</code></td><td class="note">presence, 3.3 V, straight to the GPIO</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-uart)"></span><code>TX</code></td><td><code>GPIO 16</code></td><td class="note">sensor sends, ESP32 receives</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-uart)"></span><code>RX</code></td><td><code>GPIO 17</code></td><td class="note">ESP32 sends, sensor receives</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>DHT11 / DHT22<span>Optional, three-pin variant</span></caption>
+      <thead><tr><th>Sensor</th><th>ESP32</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--wire-33)"></span><code>VCC / +</code></td><td><code>3V3</code></td><td class="note">both types run on 3.3 V</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND / −</code></td><td><code>GND</code></td><td class="note"></td></tr>
+        <tr><td><code>DATA / OUT</code></td><td><code>GPIO 4</code></td><td class="note">Three-pin breakouts have the pull-up on board. Bare four-pin sensors need 4.7–10 kΩ to 3.3 V.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box">
+    <span class="tag">Which DHT do I have?</span>
+    <p>You do not need to know. The firmware detects the type from the raw frame. Enable it
+       under <b>Sensor → Climate</b>; the detected type is shown there.</p>
+  </div>
+
+  <h2 id="power">Power supply</h2>
+
+  <p><b>Exactly two wires</b> reach the board from the panel socket. Everything else stays on
+     the breakout.</p>
+
+  <div class="note-box warn">
+    <h3>CC1 and CC2 are on the socket, not on the ESP32</h3>
+    <p>The ESP32 has no such pins. From the socket it gets <code>VBUS</code> to
+       <code>VIN</code> and <code>GND</code> to <code>GND</code>. That is all.</p>
+    <p>CC1 and CC2 are socket pins. Each needs a 5.1 kΩ resistor to the socket GND. Both stay
+       on the breakout. They tell the power supply that a load is present. Without them a
+       USB-C supply delivers 0 V.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Which USB-C socket do you have?<span>This decides whether you have to solder at all</span></caption>
+      <thead><tr><th>Form</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td><b>Two wires, red and black</b><br><span class="small">panel socket with pigtail</span></td>
+            <td class="note">Red is VBUS, black is GND. The resistors are already fitted or not needed. Nothing to do, wire it up as drawn below.</td></tr>
+        <tr><td><b>Small board with 2 pads</b><br><span class="small">marked VBUS/GND or +/−</span></td>
+            <td class="note">The resistors are already on the board. Measure to be sure, otherwise nothing to do.</td></tr>
+        <tr><td><b>Board with 4+ pads</b><br><span class="small">VBUS, GND, CC1, CC2, maybe D+/D−</span></td>
+            <td class="note">Measure. CC1 against GND: around 5.1 kΩ is good; "infinite" means soldering two resistors on, one from CC1 and one from CC2 to GND, <b>on the breakout itself</b>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ul class="legend">
+    <li><i style="background:var(--wire-5v)"></i> 5 V</li>
+    <li><i style="background:var(--wire-gnd)"></i> ground</li>
+    <li><i style="background:var(--ink-3)"></i> component</li>
+  </ul>
+
+  <figure>
+    <div class="scroller">
+      <svg viewBox="0 0 1000 430" role="img"
+           aria-label="Power schematic: USB-C socket with 5.1 kiloohm resistors on CC1 and CC2, through a switch onto the 5 volt rail, with a 1000 microfarad capacitor, feeding ESP32, MAX98357A and LD2410C in parallel between the 5 volt and ground rails.">
+        <defs>
+          <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--wire-5v)"/>
+          </marker>
+        </defs>
+
+        <rect x="16" y="52" width="306" height="268" rx="4" fill="none" stroke="var(--ink-3)" stroke-width="1.4" stroke-dasharray="7 5" opacity=".75"/>
+        <text x="169" y="44" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="var(--ink-3)">
+          USB-C breakout, all of this stays here
+        </text>
+
+        <rect x="30" y="92" width="152" height="176" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="106" y="80" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="14" font-weight="600" fill="currentColor">USB-C socket</text>
+        <text x="44" y="130" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">VBUS</text>
+        <text x="44" y="172" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">CC1</text>
+        <text x="44" y="205" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">CC2</text>
+        <text x="44" y="248" font-family="JetBrains Mono,monospace" font-size="12.5" fill="currentColor">GND</text>
+
+        <line x1="182" y1="126" x2="330" y2="126" stroke="var(--wire-5v)" stroke-width="2.5"/>
+        <circle cx="182" cy="126" r="3.5" fill="var(--wire-5v)"/>
+
+        <rect x="330" y="101" width="112" height="50" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="386" y="122" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13" font-weight="600" fill="currentColor">switch</text>
+        <text x="386" y="139" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--ink-3)">KCD11</text>
+
+        <line x1="442" y1="126" x2="960" y2="126" stroke="var(--wire-5v)" stroke-width="4" marker-end="url(#a5)"/>
+        <text x="452" y="114" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="500" fill="var(--wire-5v)">5 V</text>
+
+        <line x1="182" y1="336" x2="960" y2="336" stroke="var(--wire-gnd)" stroke-width="4"/>
+        <circle cx="182" cy="248" r="3.5" fill="var(--wire-gnd)"/>
+        <polyline points="182,248 208,248 208,336" fill="none" stroke="var(--wire-gnd)" stroke-width="2.5"/>
+        <text x="452" y="356" font-family="JetBrains Mono,monospace" font-size="12.5" font-weight="500" fill="var(--wire-gnd)">GND</text>
+
+        <polyline points="182,166 250,166 250,336" fill="none" stroke="var(--wire-gnd)" stroke-width="2"/>
+        <polyline points="182,199 292,199 292,336" fill="none" stroke="var(--wire-gnd)" stroke-width="2"/>
+        <rect x="241" y="228" width="18" height="42" rx="2" fill="var(--bg)" stroke="var(--wire-gnd)" stroke-width="1.8"/>
+        <rect x="283" y="228" width="18" height="42" rx="2" fill="var(--bg)" stroke="var(--wire-gnd)" stroke-width="1.8"/>
+        <text x="271" y="292" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="currentColor">2 × 5.1 kΩ</text>
+        <text x="271" y="308" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--ink-3)">do not go to the ESP32</text>
+
+        <text x="336" y="86" font-family="IBM Plex Sans,sans-serif" font-size="11.5" font-weight="600" fill="var(--wire-5v)">only these two lines continue</text>
+        <text x="252" y="120" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--wire-5v)">→ VIN</text>
+        <text x="336" y="330" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--wire-gnd)">→ GND</text>
+
+        <line x1="500" y1="126" x2="500" y2="222" stroke="var(--wire-5v)" stroke-width="2"/>
+        <line x1="500" y1="242" x2="500" y2="336" stroke="var(--wire-gnd)" stroke-width="2"/>
+        <line x1="480" y1="222" x2="520" y2="222" stroke="currentColor" stroke-width="3"/>
+        <line x1="480" y1="242" x2="520" y2="242" stroke="currentColor" stroke-width="3"/>
+        <circle cx="500" cy="126" r="3.5" fill="var(--wire-5v)"/>
+        <circle cx="500" cy="336" r="3.5" fill="var(--wire-gnd)"/>
+        <text x="530" y="228" font-family="JetBrains Mono,monospace" font-size="12" fill="currentColor">1000 µF</text>
+        <text x="530" y="245" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="var(--ink-3)">minus to GND</text>
+
+        <line x1="700" y1="126" x2="700" y2="222" stroke="var(--wire-5v)" stroke-width="1.6"/>
+        <line x1="700" y1="242" x2="700" y2="336" stroke="var(--wire-gnd)" stroke-width="1.6"/>
+        <line x1="686" y1="222" x2="714" y2="222" stroke="currentColor" stroke-width="2.5"/>
+        <line x1="686" y1="242" x2="714" y2="242" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="700" cy="126" r="3.5" fill="var(--wire-5v)"/>
+        <circle cx="700" cy="336" r="3.5" fill="var(--wire-gnd)"/>
+        <text x="722" y="236" font-family="JetBrains Mono,monospace" font-size="12" fill="currentColor">100 nF</text>
+
+        <rect x="578" y="176" width="104" height="76" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="630" y="205" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13.5" font-weight="600" fill="currentColor">ESP32</text>
+        <text x="630" y="223" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-5v)">VIN</text>
+        <text x="630" y="240" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-gnd)">GND</text>
+        <line x1="630" y1="126" x2="630" y2="176" stroke="var(--wire-5v)" stroke-width="2.5"/>
+        <line x1="630" y1="252" x2="630" y2="336" stroke="var(--wire-gnd)" stroke-width="2.5"/>
+        <circle cx="630" cy="126" r="3.5" fill="var(--wire-5v)"/>
+        <circle cx="630" cy="336" r="3.5" fill="var(--wire-gnd)"/>
+
+        <rect x="768" y="176" width="112" height="76" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="824" y="205" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13.5" font-weight="600" fill="currentColor">MAX98357A</text>
+        <text x="824" y="223" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-5v)">VIN</text>
+        <text x="824" y="240" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-gnd)">GND</text>
+        <line x1="824" y1="126" x2="824" y2="176" stroke="var(--wire-5v)" stroke-width="2.5"/>
+        <line x1="824" y1="252" x2="824" y2="336" stroke="var(--wire-gnd)" stroke-width="2.5"/>
+        <circle cx="824" cy="126" r="3.5" fill="var(--wire-5v)"/>
+        <circle cx="824" cy="336" r="3.5" fill="var(--wire-gnd)"/>
+
+        <rect x="900" y="176" width="96" height="76" rx="4" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.5"/>
+        <text x="948" y="205" text-anchor="middle" font-family="IBM Plex Sans,sans-serif" font-size="13.5" font-weight="600" fill="currentColor">LD2410C</text>
+        <text x="948" y="223" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-5v)">VCC</text>
+        <text x="948" y="240" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--wire-gnd)">GND</text>
+        <line x1="948" y1="126" x2="948" y2="176" stroke="var(--wire-5v)" stroke-width="2.5"/>
+        <line x1="948" y1="252" x2="948" y2="336" stroke="var(--wire-gnd)" stroke-width="2.5"/>
+        <circle cx="948" cy="126" r="3.5" fill="var(--wire-5v)"/>
+        <circle cx="948" cy="336" r="3.5" fill="var(--wire-gnd)"/>
+
+        <text x="30" y="392" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+          There is no CC1/CC2 on the ESP32. From the socket it only gets VIN and GND.
+        </text>
+        <text x="30" y="412" font-family="IBM Plex Sans,sans-serif" font-size="12.5" fill="var(--ink-3)">
+          The microSD module does not run on 5 V but on the 3V3 pin of the ESP32, see the signal plan above.
+        </text>
+      </svg>
+    </div>
+    <figcaption>
+      The switch sits <b>in the 5 V line only</b>. GND runs straight through. The electrolytic
+      belongs <b>after</b> the switch. Placed before it, it charges through the contacts on
+      every power-up and wears them out.
+    </figcaption>
+  </figure>
+
+  <div class="tablewrap">
+    <table>
+      <caption>What to connect on the ESP32<span>These are the names printed on the board</span></caption>
+      <thead><tr><th>ESP32 pin</th><th>Comes from</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><span class="swatch" style="background:var(--wire-5v)"></span><code>VIN</code></td>
+            <td class="note"><code>VBUS</code> of the USB-C socket, via the switch</td>
+            <td class="note">The 5 V input. <b>Not</b> <code>3V3</code>, that would bypass the regulator.</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND</code></td>
+            <td class="note"><code>GND</code> of the USB-C socket</td>
+            <td class="note">Not switched, runs straight through</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-33)"></span><code>3V3</code></td><td class="note"></td>
+            <td class="note">Is an <b>output</b>. It powers the SD module.</td></tr>
+        <tr><td><code>CC1</code>, <code>CC2</code></td><td class="note"></td>
+            <td class="note">Do not exist on the ESP32. They belong to the socket.</td></tr>
+        <tr><td><code>VP</code>, <code>VN</code>, <code>EN</code>, <code>RX0</code>, <code>TX0</code></td><td class="note"></td>
+            <td class="note">Stay free. <code>RX0/TX0</code> belong to the board's USB bridge.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="enclosure">Enclosure</h2>
+
+  <figure>
+    <svg viewBox="0 0 900 320" role="img" aria-label="Side cross-section of the enclosure. The sensor sits offset to one side behind the thin front wall with five millimetres of air, the speaker far enough away that its magnet is not in the beam.">
+      <g font-family="IBM Plex Sans, sans-serif">
+        <path d="M180 40 L740 40 L740 280 L180 280 z" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="460" y="306" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".55">cross-section from the side · front is left</text>
+
+        <rect x="180" y="40" width="12" height="240" fill="currentColor" opacity=".13"/>
+        <line x1="192" y1="40" x2="192" y2="280" stroke="currentColor" stroke-width="1" opacity=".4"/>
+        <text x="152" y="150" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".75">front wall</text>
+        <text x="152" y="166" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--wire-5v)">max 2 mm</text>
+
+        <g color="var(--wire-uart)">
+          <rect x="240" y="64" width="16" height="72" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <text x="272" y="88" font-size="11.5" font-weight="600" fill="currentColor">LD2410C</text>
+          <text x="272" y="105" font-size="10.5" fill="currentColor" opacity=".8">antenna side facing front</text>
+          <text x="272" y="121" font-size="10.5" fill="currentColor" opacity=".6">(meander pattern, no components)</text>
+          <g stroke="currentColor" stroke-width="1.2" opacity=".5" fill="none">
+            <path d="M238 100 L196 76"/>
+            <path d="M238 100 L192 100"/>
+            <path d="M238 100 L196 124"/>
+          </g>
+        </g>
+        <g stroke="var(--wire-5v)" stroke-width="1.2">
+          <line x1="194" y1="164" x2="238" y2="164"/>
+          <line x1="194" y1="158" x2="194" y2="170"/>
+          <line x1="238" y1="158" x2="238" y2="170"/>
+        </g>
+        <text x="216" y="182" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--wire-5v)">≥ 5 mm</text>
+
+        <g color="var(--wire-i2s)">
+          <path d="M214 200 L214 268 L246 252 L246 216 z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <rect x="246" y="220" width="30" height="28" rx="3" fill="currentColor" opacity=".28" stroke="none"/>
+          <text x="292" y="230" font-size="11.5" font-weight="600" fill="currentColor">speaker</text>
+          <text x="292" y="247" font-size="10.5" fill="currentColor" opacity=".75">magnet, the sensor sees nothing behind it</text>
+        </g>
+        <g stroke="var(--wire-5v)" stroke-width="1.2" stroke-dasharray="4 3">
+          <line x1="204" y1="192" x2="470" y2="192"/>
+        </g>
+        <text x="480" y="196" font-size="10.5" fill="var(--wire-5v)">sensor and speaker offset, never one behind the other</text>
+
+        <rect x="470" y="76" width="230" height="90" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".8"/>
+        <text x="585" y="112" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor">perfboard</text>
+        <text x="585" y="130" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">ESP32 · SD · amplifier</text>
+        <text x="585" y="148" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">SD slot facing the service opening</text>
+
+        <rect x="700" y="212" width="40" height="34" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <text x="688" y="234" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".75">USB-C socket and switch at the back</text>
+
+        <g stroke="currentColor" stroke-width="3" opacity=".35" stroke-linecap="round">
+          <line x1="220" y1="288" x2="260" y2="288"/>
+          <line x1="660" y1="288" x2="700" y2="288"/>
+        </g>
+        <text x="460" y="272" text-anchor="middle" font-size="10" fill="currentColor" opacity=".45">felt feet</text>
+      </g>
+    </svg>
+    <figcaption>Sensor at the front, offset to one side, at least 5 mm behind a thin front
+      wall. The speaker magnet must stay out of the beam. Beside or above, never in
+      line.</figcaption>
+  </figure>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Print dimensions<span>For an FDM enclosure in PETG</span></caption>
+      <thead><tr><th>Feature</th><th>Dimension</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>40 mm speaker</td><td><code>Ø 41 mm</code></td><td class="note">plus grille, 2–3 mm openings, 1.5 mm webs</td></tr>
+        <tr><td>Wall thickness, general</td><td><code>2.4 mm</code></td><td class="note">three perimeters</td></tr>
+        <tr><td>Wall in front of the sensor</td><td><code>max 2 mm</code></td><td class="note">the thinner, the better it sees</td></tr>
+        <tr><td>Sensor to wall</td><td><code>min 5 mm</code></td><td class="note">less gives reflections and false triggers</td></tr>
+        <tr><td>M3 heat-set inserts</td><td><code>Ø 4.0 mm</code></td><td class="note">hole in the print</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="material">Material</h3>
+  <ul>
+    <li><b>PETG</b> instead of PLA if the box stands in the sun.</li>
+    <li><b>No</b> carbon-filled or metal-filled filament. It blocks 24 GHz.</li>
+    <li>0.2 mm layers, three perimeters, 15 % infill. Less infill in front of the sensor.</li>
+    <li>Print the front plate lying flat. No supports needed.</li>
+  </ul>
+
+  <div class="pager">
+    <a href="../guide/"><span class="lbl">Previous</span>Build guide</a>
+    <a class="r" href="../sensor/"><span class="lbl">Next</span>Radar sensor</a>
+  </div>
+
+</article>
+
+<aside class="onthispage"><strong>On this page</strong></aside>
+
+<footer class="site">
+  <span>MIT licensed</span>
+  <a href="https://github.com/leotrax3d/birdbox">Source</a>
+  <a href="../changelog/">Changelog</a>
+  <a href="https://leotrax3d.dev/impressum.html">Impressum</a>
+  <a href="https://leotrax3d.dev/datenschutzerklaerung.html">Datenschutz</a>
+  <span>Fonts and installer are served from this site. No third-party requests.</span>
+</footer>
+
+</div>
+</div>
+
+
+<script src="../assets/site.js"></script>
+</body>
+</html>

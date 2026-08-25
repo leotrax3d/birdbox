@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar sensor · birdbox</title>
+<meta name="description" content="How the LD2410C gates work, what the sensitivity numbers mean, and how to tune the range.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15191d" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Radar sensor · birdbox">
+<meta property="og:description" content="How the LD2410C gates work, what the sensitivity numbers mean, and how to tune the range.">
+<meta property="og:url" content="https://leotrax3d.github.io/birdbox/sensor/">
+<link rel="canonical" href="https://leotrax3d.github.io/birdbox/sensor/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128038;</text></svg>">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+  </button>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.1</span></a>
+  <nav>
+    <a class="hide-sm" href="../guide/">Build guide</a>
+    <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<div class="shell">
+
+<aside class="sidebar">
+  <h4>Start here</h4>
+  <ul>
+    <li><a href="../">Overview</a></li>
+    <li><a href="../firmware/">Firmware &amp; flashing</a></li>
+    <li><a href="../guide/">Build guide</a></li>
+  </ul>
+  <h4>Reference</h4>
+  <ul>
+    <li><a href="../hardware/">Hardware &amp; wiring</a></li>
+    <li><a href="../sensor/" aria-current="page">Radar sensor</a></li>
+    <li><a href="../dashboard/">Dashboard</a></li>
+    <li><a href="../home-assistant/">Home Assistant &amp; MQTT</a></li>
+  </ul>
+  <h4>Project</h4>
+  <ul>
+    <li><a href="../troubleshooting/">Troubleshooting</a></li>
+    <li><a href="../changelog/">Changelog</a></li>
+    <li><a href="https://github.com/leotrax3d/birdbox">Source on GitHub</a></li>
+  </ul>
+</aside>
+
+<div class="main">
+<article>
+
+  <p class="crumb">Reference</p>
+  <h1>Radar sensor</h1>
+  <p class="lede">The HLK-LD2410C is a 24 GHz presence radar. It needs no opening in the
+     case and detects someone standing perfectly still.</p>
+
+  <h2 id="gates">Gates, not a radius</h2>
+
+  <p>There is no detection radius to enter and no beam angle to configure. The sensor divides
+     its field into nine <b>gates</b> of 75 cm, six metres in total, and reports movement and
+     stillness per gate. You set two things: how far out it looks, and how strong a signal
+     must be in each gate.</p>
+
+  <figure>
+    <svg viewBox="0 0 900 210" role="img" aria-label="The nine gates of the sensor as a distance band from 0 to 6 metres. Up to gate 3, that is 2.25 metres, the box triggers; everything beyond is ignored.">
+      <g font-family="IBM Plex Sans, sans-serif">
+        <rect x="24" y="72" width="46" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <text x="47" y="150" text-anchor="middle" font-size="10.5" fill="currentColor">box</text>
+
+        <rect x="86" y="72" width="176" height="60" rx="3" fill="var(--wire-uart)" fill-opacity=".16" stroke="var(--wire-uart)" stroke-width="1.3"/>
+        <rect x="266" y="72" width="88" height="60" rx="3" fill="var(--wire-uart)" fill-opacity=".16" stroke="var(--wire-uart)" stroke-width="1.3"/>
+        <rect x="358" y="72" width="88" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+        <rect x="450" y="72" width="88" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+        <rect x="542" y="72" width="88" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+        <rect x="634" y="72" width="88" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+        <rect x="726" y="72" width="88" height="60" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>
+
+        <g font-family="JetBrains Mono, monospace" font-size="10.5" text-anchor="middle">
+          <text x="174" y="107" fill="var(--wire-uart)">gate 0–2</text>
+          <text x="310" y="107" fill="var(--wire-uart)">gate 3</text>
+          <text x="402" y="107" fill="currentColor" opacity=".5">gate 4</text>
+          <text x="494" y="107" fill="currentColor" opacity=".5">gate 5</text>
+          <text x="586" y="107" fill="currentColor" opacity=".5">gate 6</text>
+          <text x="678" y="107" fill="currentColor" opacity=".5">gate 7</text>
+          <text x="770" y="107" fill="currentColor" opacity=".5">gate 8</text>
+        </g>
+
+        <line x1="86" y1="152" x2="814" y2="152" stroke="currentColor" stroke-width="1" opacity=".4"/>
+        <g stroke="currentColor" stroke-width="1" opacity=".4">
+          <line x1="86" y1="148" x2="86" y2="156"/>
+          <line x1="266" y1="148" x2="266" y2="156"/>
+          <line x1="354" y1="148" x2="354" y2="156"/>
+          <line x1="538" y1="148" x2="538" y2="156"/>
+          <line x1="814" y1="148" x2="814" y2="156"/>
+        </g>
+        <g font-family="JetBrains Mono, monospace" font-size="10" fill="currentColor" opacity=".6" text-anchor="middle">
+          <text x="86" y="170">0 m</text>
+          <text x="266" y="170">1.50</text>
+          <text x="354" y="170">2.25</text>
+          <text x="538" y="170">3.75</text>
+          <text x="814" y="170">6.00 m</text>
+        </g>
+
+        <line x1="354" y1="46" x2="354" y2="140" stroke="var(--wire-5v)" stroke-width="2"/>
+        <text x="346" y="40" text-anchor="end" font-size="11" font-weight="600" fill="var(--wire-uart)">triggers</text>
+        <text x="362" y="40" text-anchor="start" font-size="11" font-weight="600" fill="currentColor" opacity=".55">ignored</text>
+        <text x="354" y="196" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--wire-5v)">max moving gate = 3</text>
+      </g>
+    </svg>
+    <figcaption>Nine zones of 75 cm. Max gate 3 limits attention to 2.25 m.
+      </figcaption>
+  </figure>
+
+  <h2 id="settings">The settings</h2>
+
+  <div class="tablewrap">
+    <table>
+      <caption>What each one does<span>Dashboard → Sensor</span></caption>
+      <thead><tr><th>Setting</th><th>Range</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>Max moving gate</td><td><code>2–8</code></td>
+            <td class="note">How far out movement still counts. Gate × 75 cm is the distance.</td></tr>
+        <tr><td>Max stationary gate</td><td><code>2–8</code></td>
+            <td class="note">How far out someone standing still is still noticed. One less than the moving gate. Stillness detection reaches less far.</td></tr>
+        <tr><td>Sensitivity per gate</td><td><code>0–100</code></td>
+            <td class="note"><b>Higher means less sensitive.</b> A threshold, not a gain. Start at 40 to 50.</td></tr>
+        <tr><td>Hold time</td><td><code>0–65535 s</code></td>
+            <td class="note">Linger after the last detection. Keep it at 2 to 10 seconds.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box">
+    <span class="tag">Stored in the sensor</span>
+    <p>Gates, sensitivities and hold time live in the <b>sensor's own</b> flash, not in the
+       ESP32. They survive reboots, firmware updates and a factory reset of the box.</p>
+  </div>
+
+  <h2 id="calibration">Auto-calibration</h2>
+
+  <p><b>Sensor → Auto-calibration</b> measures the empty room for ten seconds and derives
+     every per-gate threshold from it: background noise times a trigger factor becomes the
+     sensitivity for that gate.</p>
+
+  <div class="note-box warn">
+    <span class="tag">Leave the room</span>
+    <p>Stay <b>out of the detection area</b> while it runs, sideways included. Calibrating
+       with yourself in the room removes you as background, and the sensor then detects
+       nothing.</p>
+  </div>
+
+  <p>The values land in the sliders. Fine-tune from there.</p>
+
+  <h2 id="tuning">Tuning by hand</h2>
+
+  <ol>
+    <li>Open the wizard at <b>Range</b> or the sensor tab. Engineering mode shows every gate
+        as a live bar.</li>
+    <li>Stand where the box should react. Note the gate.</li>
+    <li>Walk away and note where it stops.</li>
+    <li>Enter that number as the max moving gate, one less as the max stationary gate.</li>
+    <li>Check again with the case closed. The enclosure changes the range.</li>
+  </ol>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Symptoms and what to change<span>Change one thing at a time</span></caption>
+      <thead><tr><th>Symptom</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td>Triggers with nobody there</td>
+            <td class="note">Raise the sensitivity value (higher = less sensitive), starting with the far gates. Then lower the stationary gate.</td></tr>
+        <tr><td>Triggers when someone walks past in the background</td>
+            <td class="note">Lower the max moving gate.</td></tr>
+        <tr><td>Only reacts at arm's length</td>
+            <td class="note">Raise the max moving gate, lower the sensitivity value.</td></tr>
+        <tr><td>Notices arrival, then forgets you</td>
+            <td class="note">The stationary gate is too low, or the sensitivity for stillness is set too high.</td></tr>
+        <tr><td>Reacts to nothing at all</td>
+            <td class="note">Antenna side facing the wrong way, speaker magnet in the beam, or the front wall is too thick. See <a href="../hardware/#enclosure">enclosure</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box warn">
+    <p>A fan, a curtain or a swaying plant is movement to a radar. Check for those before
+       changing any setting.</p>
+  </div>
+
+  <h2 id="ha">What the sensor reports</h2>
+
+  <p>Beyond the presence flag the sensor reports movement and stillness separately, each with
+     distance and signal strength. All of it goes over MQTT when detailed reporting is on. See
+     the <a href="../home-assistant/#entities">entity list</a>.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Value</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Presence</td><td class="note">Somebody is there, moving or still</td></tr>
+        <tr><td>Moving target</td><td class="note">Distance in cm and signal strength of the moving target</td></tr>
+        <tr><td>Stationary target</td><td class="note">Distance in cm and signal strength of the stationary target</td></tr>
+        <tr><td>Detection distance</td><td class="note">The distance the sensor itself considers authoritative</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box">
+    <span class="tag">As a house presence sensor</span>
+    <p>Usable, but no replacement for a dedicated presence detector. It looks in one
+       direction, its range is trimmed to the bird trigger radius, and the schedule can mute
+       it. Use it for the room it stands in.</p>
+  </div>
+
+  <div class="pager">
+    <a href="../hardware/"><span class="lbl">Previous</span>Hardware &amp; wiring</a>
+    <a class="r" href="../dashboard/"><span class="lbl">Next</span>Dashboard</a>
+  </div>
+
+</article>
+
+<aside class="onthispage"><strong>On this page</strong></aside>
+
+<footer class="site">
+  <span>MIT licensed</span>
+  <a href="https://github.com/leotrax3d/birdbox">Source</a>
+  <a href="../changelog/">Changelog</a>
+  <a href="https://leotrax3d.dev/impressum.html">Impressum</a>
+  <a href="https://leotrax3d.dev/datenschutzerklaerung.html">Datenschutz</a>
+  <span>Fonts and installer are served from this site. No third-party requests.</span>
+</footer>
+
+</div>
+</div>
+
+
+<script src="../assets/site.js"></script>
+</body>
+</html>

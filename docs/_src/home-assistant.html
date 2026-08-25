@@ -1,0 +1,316 @@
+<article>
+
+  <p class="crumb">Reference</p>
+  <h1>Home Assistant and MQTT</h1>
+  <p class="lede">The radar already knows whether someone is in the room. Over MQTT the same
+     sensor can switch your lights, and Home Assistant can control the box.</p>
+
+  <figure>
+    <svg viewBox="0 0 900 210" role="img" aria-label="The birdbox reports presence and distance over MQTT to the broker next to Home Assistant; Home Assistant switches the light and can send commands back to the box.">
+      <g font-family="IBM Plex Sans, sans-serif">
+        <defs>
+          <marker id="a12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <rect x="30" y="60" width="180" height="86" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <text x="120" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">birdbox</text>
+        <text x="120" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">ESP32 on Wi-Fi</text>
+
+        <rect x="360" y="60" width="180" height="86" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <text x="450" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Mosquitto</text>
+        <text x="450" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">MQTT broker, port 1883</text>
+
+        <rect x="690" y="60" width="180" height="86" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <text x="780" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">Home Assistant</text>
+        <text x="780" y="116" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".65">automations, lights</text>
+
+        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#a12)">
+          <path d="M212 88 L352 88"/>
+          <path d="M542 88 L682 88"/>
+        </g>
+        <text x="282" y="78" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="currentColor" opacity=".8">.../state</text>
+        <text x="612" y="78" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".8">presence, distance</text>
+
+        <g stroke="currentColor" stroke-width="1.4" fill="none" stroke-dasharray="5 4" marker-end="url(#a12)" opacity=".7">
+          <path d="M682 126 L542 126"/>
+          <path d="M352 126 L212 126"/>
+        </g>
+        <text x="447" y="150" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">.../cmd, play, stop, on, off, volume</text>
+      </g>
+    </svg>
+    <figcaption>Dashed: the same connection carries commands back to the box.</figcaption>
+  </figure>
+
+  <h2 id="broker">Step 1: the broker</h2>
+
+  <p>Home Assistant needs an MQTT broker. Which one you install depends on your setup.</p>
+
+  <div class="note-box">
+    <span class="tag">Which setup do I have?</span>
+    <p><b>Settings → System → Repairs → System information</b> shows the installation type.
+       An <b>Add-ons</b> menu means variant A. <code>Home Assistant Container</code> or
+       <code>Core</code> means variant B.</p>
+  </div>
+
+  <h3 id="broker-a">Variant A: HA OS or Supervised</h3>
+
+  <ol>
+    <li><b>Settings → Add-ons → Add-on store</b>, install and start
+        <code>Mosquitto broker</code>. Enable <i>start on boot</i> and the <i>watchdog</i>.</li>
+    <li><b>Settings → People → Users</b>, create a user such as <code>mqtt</code> with a
+        password. Do not use your own login. This account is stored in plain text on the
+        ESP32. Tick "local only", leave administrator off.</li>
+  </ol>
+
+  <h3 id="broker-b">Variant B: Home Assistant in Docker</h3>
+
+  <p>Mosquitto runs as its own container. Write the configuration first, then start the
+     container. That order is not optional.</p>
+
+  <p>Create <code>~/mosquitto/config/mosquitto.conf</code>:</p>
+
+<pre><code>listener 1883
+allow_anonymous false
+password_file /mosquitto/config/passwd
+persistence true
+persistence_location /mosquitto/data/</code></pre>
+
+  <div class="note-box warn">
+    <h3>The password file has to exist before the container starts</h3>
+    <p>With <code>allow_anonymous false</code> and a missing <code>passwd</code>, Mosquitto
+       does not start. It restarts in a loop. Create the empty file first, then start,
+       then set the password.</p>
+  </div>
+
+<pre><code>mkdir -p ~/mosquitto/config ~/mosquitto/data
+touch ~/mosquitto/config/passwd
+sudo chown -R 1883:1883 ~/mosquitto</code></pre>
+
+  <p>The container runs as UID 1883 and cannot read or write without
+     the chown. Now start it:</p>
+
+<pre><code>docker run -d --name mosquitto --restart unless-stopped \
+  -p 1883:1883 \
+  -v ~/mosquitto/config:/mosquitto/config \
+  -v ~/mosquitto/data:/mosquitto/data \
+  eclipse-mosquitto:2</code></pre>
+
+  <p>Create the user that Home Assistant and the box share:</p>
+
+<pre><code>docker exec -it mosquitto mosquitto_passwd -b /mosquitto/config/passwd birdbox YOUR_PASSWORD
+docker restart mosquitto</code></pre>
+
+  <p>The restart is required. Mosquitto reads the password file only at startup. This user
+     exists only in the broker.</p>
+
+  <div class="note-box">
+    <h3>Use the host IP, not the container name</h3>
+    <p>Containers started with plain <code>docker run</code> sit on the default bridge network,
+       where name resolution does not work. Use the <b>IP of the Docker host</b> everywhere.
+       Port 1883 is published, so Home Assistant and the ESP32 both reach it.</p>
+  </div>
+
+  <p>Check the log:</p>
+
+<pre><code>docker logs mosquitto</code></pre>
+
+  <p>Expected: <code>mosquitto version 2.x running</code>, no error line.
+     <code>Unable to open pwfile</code> means wrong permissions, run the <code>chown</code>
+     again. <code>Unable to open config file</code> means the conf is not in the mounted
+     folder.</p>
+
+  <h3 id="broker-both">Both variants: connect MQTT</h3>
+
+  <ol>
+    <li><b>Settings → Devices &amp; services → Add integration → MQTT.</b> With variant A it
+        is usually offered automatically.</li>
+    <li>Enter the broker: <code>core-mosquitto</code> for variant A, the <b>IP of the Docker
+        host</b> for variant B. Port 1883, plus the user and password.</li>
+  </ol>
+
+  <h2 id="box">Step 2: configure the box</h2>
+
+  <p>Dashboard, tab <b>System → MQTT</b>:</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption>What goes where<span>All of it in the System tab</span></caption>
+      <thead><tr><th>Field</th><th>Value</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td><code>MQTT enabled</code></td><td><code>on</code></td><td class="note"></td></tr>
+        <tr><td><code>Broker</code></td><td><code>192.168.x.x</code></td>
+            <td class="note">IP of the broker host. <b>Not</b> <code>homeassistant.local</code>, <b>not</b> <code>mosquitto</code></td></tr>
+        <tr><td><code>Port</code></td><td><code>1883</code></td><td class="note">unencrypted, fine on a home network</td></tr>
+        <tr><td><code>User</code></td><td><code>birdbox</code></td><td class="note">the broker account</td></tr>
+        <tr><td><code>Password</code></td><td>its password</td><td class="note"></td></tr>
+        <tr><td><code>Base topic</code></td><td><code>birdbox</code></td><td class="note">change only if you run two boxes</td></tr>
+        <tr><td><code>Autodiscovery</code></td><td><code>on</code></td><td class="note">the switch that saves the work</td></tr>
+        <tr><td><code>Detailed data</code></td><td><code>on</code></td><td class="note">adds movement/stillness entities, counters, volume slider</td></tr>
+        <tr><td><code>Device triggers</code></td><td><code>on</code></td><td class="note">adds the box to the <i>When</i> menu in automations</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The connection status appears beside the form. <code>connected</code> is the goal.
+     <code>wrong user or password</code> and <code>broker unreachable</code> name the field
+     to check.</p>
+
+  <h2 id="entities">Step 3: nothing</h2>
+
+  <p>Autodiscovery means the box announces itself. Within a few seconds a device
+     <b>Birdbox</b> appears under <b>Settings → Devices &amp; services → MQTT</b>. Nothing
+     goes into <code>configuration.yaml</code>.</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Always present<span>Names can be changed in Home Assistant</span></caption>
+      <thead><tr><th>Entity</th><th>Shows</th><th>What it is for</th></tr></thead>
+      <tbody>
+        <tr><td><code>binary_sensor.…_presence</code></td><td class="note">detected / clear</td>
+            <td class="note"><b>The important one.</b> Device class <code>occupancy</code>, so any motion automation can use it. Falls back after the hold time.</td></tr>
+        <tr><td><code>sensor.…_distance</code></td><td class="note">cm</td>
+            <td class="note">Distance of the detected person. Useful as a condition, for example light only below 150 cm.</td></tr>
+        <tr><td><code>switch.…_active</code></td><td class="note">on / off</td>
+            <td class="note">The only writable entity. Off mutes the box while presence keeps reporting.</td></tr>
+        <tr><td><code>sensor.…_now_playing</code></td><td class="note">file name</td>
+            <td class="note">Current file, otherwise <code>none</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>With detailed data switched on<span>Diagnostic entities are grouped separately in HA</span></caption>
+      <thead><tr><th>Entity</th><th>Shows</th></tr></thead>
+      <tbody>
+        <tr><td><code>binary_sensor.…_movement</code></td><td class="note">Somebody is moving. Device class <code>motion</code>.</td></tr>
+        <tr><td><code>binary_sensor.…_still_present</code></td><td class="note">Somebody is there but not moving, sitting, standing, sleeping.</td></tr>
+        <tr><td><code>sensor.…_moving_distance</code></td><td class="note">Distance of the moving target, cm</td></tr>
+        <tr><td><code>sensor.…_still_distance</code></td><td class="note">Distance of the stationary target, cm</td></tr>
+        <tr><td><code>sensor.…_moving_signal</code></td><td class="note">Signal strength of the moving target, %</td></tr>
+        <tr><td><code>sensor.…_still_signal</code></td><td class="note">Signal strength of the stationary target, %</td></tr>
+        <tr><td><code>sensor.…_triggers</code></td><td class="note">How often presence was detected since boot</td></tr>
+        <tr><td><code>sensor.…_played</code></td><td class="note">How many sounds were played since boot</td></tr>
+        <tr><td><code>sensor.…_wifi_signal</code></td><td class="note">RSSI in dBm</td></tr>
+        <tr><td><code>sensor.…_sound_set</code></td><td class="note">Which set is active</td></tr>
+        <tr><td><code>number.…_volume</code></td><td class="note">Volume 1–21, as a slider</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box">
+    <span class="tag">Climate sensor</span>
+    <p>A working DHT adds <code>sensor.…_temperature</code> and
+       <code>sensor.…_humidity</code>. They register only once the sensor responds. Enable it
+       under <b>Sensor → Climate</b>. No restart needed.</p>
+  </div>
+
+  <h2 id="triggers">Device triggers</h2>
+
+  <p>With device triggers switched on, the box appears directly in the <b>When</b> section of
+     the automation editor. No topic to type out.</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Trigger</th><th>Fires when</th></tr></thead>
+      <tbody>
+        <tr><td>Motion detected</td><td class="note">presence goes from clear to detected</td></tr>
+        <tr><td>Motion stopped</td><td class="note">presence falls back to clear</td></tr>
+        <tr><td>Playback started</td><td class="note">a sound starts</td></tr>
+        <tr><td>Playback finished</td><td class="note">a sound ends or is cut short</td></tr>
+        <tr><td>Duet reply</td><td class="note">this box answered a second box</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Underneath they are messages on <code>birdbox/event</code>, published without retain so a
+     Home Assistant restart does not replay old events.</p>
+
+  <h2 id="commands">Controlling the box</h2>
+
+  <p>Commands on <code>birdbox/cmd</code>. In an automation use the action
+     <code>mqtt.publish</code>.</p>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Commands<span>Topic <code>birdbox/cmd</code></span></caption>
+      <thead><tr><th>Payload</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>play</code></td><td class="note">plays a random sound from the active set immediately</td></tr>
+        <tr><td><code>stop</code></td><td class="note">stops whatever is playing</td></tr>
+        <tr><td><code>on</code> / <code>off</code></td><td class="note">arm or mute the box, the same as the switch</td></tr>
+        <tr><td><code>volume 12</code></td><td class="note">volume, 1 to 21</td></tr>
+        <tr><td><code>set winter</code></td><td class="note">switches to the folder <code>/winter</code> on the SD card</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Topics<span>Base topic is configurable, <code>birdbox</code> by default</span></caption>
+      <thead><tr><th>Topic</th><th>Direction</th><th>Content</th></tr></thead>
+      <tbody>
+        <tr><td><code>birdbox/state</code></td><td class="note">box → HA</td><td class="note">JSON with every value, retained</td></tr>
+        <tr><td><code>birdbox/status</code></td><td class="note">box → HA</td><td class="note"><code>online</code> / <code>offline</code>, the last-will topic</td></tr>
+        <tr><td><code>birdbox/event</code></td><td class="note">box → HA</td><td class="note">single events for the device triggers, not retained</td></tr>
+        <tr><td><code>birdbox/cmd</code></td><td class="note">HA → box</td><td class="note">the commands above</td></tr>
+        <tr><td><code>birdbox/duet</code></td><td class="note">box ↔ box</td><td class="note">two boxes answering each other</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="automations">Example automations</h2>
+
+  <p>Two automations, one to switch on, one to switch off. In HA under
+     <b>Settings → Automations → Create automation → Edit in YAML</b>:</p>
+
+<pre><code>alias: Hall light on when present
+trigger:
+  - platform: state
+    entity_id: binary_sensor.birdbox_presence
+    to: "on"
+condition:
+  - condition: sun
+    after: sunset
+action:
+  - service: light.turn_on
+    target:
+      entity_id: light.hall
+mode: single</code></pre>
+
+<pre><code>alias: Hall light off after two quiet minutes
+trigger:
+  - platform: state
+    entity_id: binary_sensor.birdbox_presence
+    to: "off"
+    for: "00:02:00"
+action:
+  - service: light.turn_off
+    target:
+      entity_id: light.hall
+mode: single</code></pre>
+
+  <div class="note-box warn">
+    <h3>Linger time belongs in Home Assistant</h3>
+    <p>Keep the sensor <b>hold time</b> short, 5 to 10 seconds, and do the linger with
+       <code>for:</code> in the automation. Then it is changed in a browser, and the box
+       stays quick to react.</p>
+  </div>
+
+<pre><code>alias: Quieter in the evening
+trigger:
+  - platform: time
+    at: "21:00:00"
+action:
+  - service: mqtt.publish
+    data:
+      topic: birdbox/cmd
+      payload: "volume 6"</code></pre>
+
+  <div class="pager">
+    <a href="../dashboard/"><span class="lbl">Previous</span>Dashboard</a>
+    <a class="r" href="../troubleshooting/"><span class="lbl">Next</span>Troubleshooting</a>
+  </div>
+
+</article>

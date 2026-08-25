@@ -21,7 +21,7 @@ ESP32 board package, open the sketch, press upload. That's the whole toolchain.
   plastic. It sees someone standing still, and it doesn't need line of sight through a
   hole in the case.
 - **Plays a WAV from a microSD card** over an I2S amplifier. No MP3 decoder, which is
-  why the firmware still fits in an OTA-capable partition (see [docs/firmware-notes.md](docs/firmware-notes.md)).
+  why the firmware still fits in an OTA-capable partition (see the [dashboard reference](https://leotrax3d.github.io/birdbox/dashboard/)).
 - **Web dashboard** for everything: sound sets, volume schedule, sensor tuning with a
   live per-gate bar display, file upload, backup, and over-the-air firmware updates.
 - **Setup wizard** that checks each part in turn — power, card, sounds, audio, radar,
@@ -52,7 +52,7 @@ ESP32 board package, open the sketch, press upload. That's the whole toolchain.
 
 The amplifier runs on 5 V (VIN), the SD module and the radar on **3.3 V**. Full
 step-by-step assembly instructions, including the USB-C socket and the CC resistors:
-[docs/guide/index.html](docs/guide/index.html) (German).
+the [build guide](https://leotrax3d.github.io/birdbox/guide/).
 
 ## Install without a toolchain
 

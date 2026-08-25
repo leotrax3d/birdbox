@@ -1,0 +1,465 @@
+<article>
+
+  <p class="crumb">Start here</p>
+  <h1>Build guide</h1>
+  <p class="lede">Twelve phases from loose parts to a finished box. Breadboard and test first,
+     solder second. Every phase ends with a check.</p>
+
+  <ul class="specs">
+    <li><b>Time</b><span>Two evenings plus print time</span></li>
+    <li><b>Power</b><span>Mains, 5 V / 2 A</span></li>
+    <li><b>Firmware</b><span>1.5.1</span></li>
+    <li><b>Soldering</b><span>Not before phase 9</span></li>
+  </ul>
+
+  <div class="progress">
+    <div class="bar"><i id="barfill"></i></div>
+    <span id="barnum">0 of 0 done</span>
+    <button type="button" id="resetChecks">reset</button>
+  </div>
+
+  <p class="small">Checkboxes are stored in this browser only.</p>
+
+  <section class="phase" id="p1">
+    <div class="phase-head"><span class="phase-num">01</span><h2 id="h-p1">Check the parts</h2></div>
+    <p class="phase-sub">15 minutes · no soldering iron</p>
+
+    <p>Lay everything out and tick it off. A missing part shows up otherwise when you are an
+       hour deep.</p>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c1a"><label for="c1a">ESP32 DevKit V1, 38 pins<span class="why">The 30-pin variant has different spacing.</span></label></li>
+      <li><input type="checkbox" id="c1b"><label for="c1b">MAX98357A amplifier<span class="why">Check whether the pin header is already soldered on.</span></label></li>
+      <li><input type="checkbox" id="c1c"><label for="c1c">microSD module for SPI, 3.3 V</label></li>
+      <li><input type="checkbox" id="c1d"><label for="c1d">microSD card, 32 GB max<span class="why">Larger cards cannot be formatted as FAT32.</span></label></li>
+      <li><input type="checkbox" id="c1e"><label for="c1e">HLK-LD2410C<span class="why">The side with the meander pattern and no components is the antenna side.</span></label></li>
+      <li><input type="checkbox" id="c1f"><label for="c1f">Speaker, 4 Ω / 3 W</label></li>
+      <li><input type="checkbox" id="c1g"><label for="c1g">1000 µF / 16 V electrolytic and 100 nF ceramic<span class="why">Without them the ESP32 reboots on the first loud note. Not optional.</span></label></li>
+      <li><input type="checkbox" id="c1h"><label for="c1h">5 V / 2 A supply, USB-C panel socket, KCD11 switch</label></li>
+      <li><input type="checkbox" id="c1i"><label for="c1i">Breadboard, Dupont wires, multimeter<span class="why">The multimeter checks for shorts before first power-up.</span></label></li>
+      <li><input type="checkbox" id="c1j"><label for="c1j">For later: 5×7 cm perfboard, female headers, soldering iron, heat-shrink</label></li>
+      <li><input type="checkbox" id="c1k"><label for="c1k">Optional: DHT11 or DHT22</label></li>
+    </ul>
+
+    <div class="note-box">
+      <span class="tag">Before you continue</span>
+      <p>Plug the ESP32 into USB and check that a serial port appears. A charging cable
+         without data wires is the most common reason nothing uploads later.</p>
+    </div>
+  </section>
+
+  <section class="phase" id="p2">
+    <div class="phase-head"><span class="phase-num">02</span><h2 id="h-p2">Sounds onto the SD card</h2></div>
+    <p class="phase-sub">30 minutes · no hardware needed</p>
+
+    <h3>Recordings</h3>
+    <p>xeno-canto.org has bird recordings under Creative Commons. Filter for <code>q:A</code>.
+       Eight to twenty seconds per clip.</p>
+
+    <h3>Format</h3>
+    <p>The firmware plays WAV only. An MP3 decoder would not fit in flash.</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Accepted format<span>Anything else is rejected</span></caption>
+        <thead><tr><th>Property</th><th>Value</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Format</td><td><code>PCM</code></td><td class="note">ADPCM and float do not work</td></tr>
+          <tr><td>Bit depth</td><td><code>16 bit</code></td><td class="note">8 bit plays but sounds rough</td></tr>
+          <tr><td>Channels</td><td><code>mono</code></td><td class="note">One speaker</td></tr>
+          <tr><td>Sample rate</td><td><code>22050 Hz</code></td><td class="note">Half the data of 44.1 kHz</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><code>for f in *.mp3; do
+  ffmpeg -i "$f" -ac 1 -ar 22050 -c:a pcm_s16le -af loudnorm "${f%.mp3}.wav"
+done</code></pre>
+
+    <div class="note-box warn">
+      <span class="tag">File size</span>
+      <p>One minute is about 2.6 MB. Three-digit megabytes means the file is too long or still
+         48 kHz stereo.</p>
+    </div>
+
+    <h3>Onto the card</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c2a"><label for="c2a">Formatted as <b>FAT32</b><span class="why">exFAT and NTFS are not recognised.</span></label></li>
+      <li><input type="checkbox" id="c2b"><label for="c2b">WAV files in the root directory</label></li>
+      <li><input type="checkbox" id="c2c"><label for="c2c">Short names, no accents or spaces<span class="why"><code>blackbird1.wav</code> works.</span></label></li>
+      <li><input type="checkbox" id="c2d"><label for="c2d">Card ejected before removing it</label></li>
+    </ul>
+
+    <p class="small">Subfolders such as <code>/spring</code> become seasonal sets later. Three
+       to five files in the root are enough for now.</p>
+  </section>
+
+  <section class="phase" id="p3">
+    <div class="phase-head"><span class="phase-num">03</span><h2 id="h-p3">Arduino IDE</h2></div>
+    <p class="phase-sub">20 minutes · once</p>
+
+    <p>Skip this and the next phase if you used the <a href="../firmware/">web installer</a>.</p>
+
+    <p>Board URL and settings: <a href="../firmware/#source">building from source</a>. One
+       setting decides everything:</p>
+
+    <div class="note-box">
+      <span class="tag">Partition scheme</span>
+      <p><b>Minimal SPIFFS (1.9MB APP with OTA)</b>, not the default. The 1.2 MB app slot is
+         too small for the TLS stack.</p>
+    </div>
+
+    <p>No libraries are required. Everything is in the sketch folder.</p>
+  </section>
+
+  <section class="phase" id="p4">
+    <div class="phase-head"><span class="phase-num">04</span><h2 id="h-p4">Upload the firmware</h2></div>
+    <p class="phase-sub">10 minutes · only the ESP32 on USB</p>
+
+    <p>This comes before wiring on purpose. If the upload works now, cable, driver and IDE are
+       fine, and any later fault is in the wiring.</p>
+
+    <ol>
+      <li>Open <code>firmware/birdbox/birdbox.ino</code>.</li>
+      <li>Click <b>Upload</b>.</li>
+      <li>On <code>Connecting……</code>, hold <b>BOOT</b> until the progress bar moves.</li>
+      <li>Open the <b>Serial Monitor</b> at <b>115200 baud</b> and press reset.</li>
+    </ol>
+
+<pre><code>=== birdbox starting ===
+[log] ERROR: SD card not found (FAT32? CS on GPIO 5?)
+[log] No WiFi configured yet, opening access point
+[log] Access point up: Birdbox (192.168.4.1)</code></pre>
+
+    <p>The SD error is correct here. Nothing is connected yet. The last line is what matters.</p>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c4a"><label for="c4a">Upload finished without errors</label></li>
+      <li><input type="checkbox" id="c4b"><label for="c4b">Startup banner appears</label></li>
+      <li><input type="checkbox" id="c4c"><label for="c4c">A <code>[health]</code> line every 30 seconds<span class="why">The heartbeat.</span></label></li>
+    </ul>
+
+    <div class="note-box warn">
+      <span class="tag">If the upload aborts</span>
+      <p>Data cable. Serial monitor closed. Upload speed <code>115200</code>. External 5 V
+         disconnected.</p>
+    </div>
+  </section>
+
+  <section class="phase" id="p5">
+    <div class="phase-head"><span class="phase-num">05</span><h2 id="h-p5">Wire up the breadboard</h2></div>
+    <p class="phase-sub">45 minutes · take your time here</p>
+
+    <div class="note-box stop">
+      <span class="tag">Ground rule</span>
+      <p>Rewire only with the power off. A short between 5 V and a GPIO costs you the board.</p>
+    </div>
+
+    <h3>Rails first</h3>
+    <ul>
+      <li><b>GND rail:</b> <code>GND</code> to the blue edge row</li>
+      <li><b>5 V rail:</b> <code>VIN</code> to the red edge row</li>
+      <li><b>1000 µF</b> between the rails. Stripe marks minus, goes to GND</li>
+      <li><b>100 nF</b> at the amplifier VIN pins, a few millimetres away</li>
+    </ul>
+
+    <h3>Connections</h3>
+    <p>Full signal plan and per-module tables: <a href="../hardware/#signals">hardware</a>.</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Pinout<span>Matches <code>config.h</code></span></caption>
+        <thead><tr><th>Signal</th><th>ESP32</th><th>Goes to</th></tr></thead>
+        <tbody>
+          <tr><td><span class="swatch" style="background:var(--wire-i2s)"></span>I2S DIN / BCLK / LRC</td><td><code>22 / 26 / 25</code></td><td class="note">MAX98357A</td></tr>
+          <tr><td><span class="swatch" style="background:var(--wire-spi)"></span>SPI MISO / MOSI / SCK / CS</td><td><code>19 / 23 / 18 / 5</code></td><td class="note">microSD</td></tr>
+          <tr><td><span class="swatch" style="background:var(--wire-uart)"></span>Radar OUT / RX / TX</td><td><code>27 / 16 / 17</code></td><td class="note">LD2410C, <b>TX and RX crossed</b></td></tr>
+          <tr><td>DHT data</td><td><code>4</code></td><td class="note">optional</td></tr>
+          <tr><td>Status LED</td><td><code>2</code></td><td class="note">on board</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note-box warn">
+      <span class="tag">Most common mistake</span>
+      <p>Sensor TX goes to GPIO 16, GPIO 17 goes to sensor RX. Swapped, the sensor never
+         answers.</p>
+    </div>
+
+    <h3>Check before switching on</h3>
+    <ul class="todo">
+      <li><input type="checkbox" id="c5a"><label for="c5a">Continuity 5 V to GND<span class="why">Must not beep continuously. A short beep while the capacitor charges is normal.</span></label></li>
+      <li><input type="checkbox" id="c5b"><label for="c5b">Same between 3.3 V and GND</label></li>
+      <li><input type="checkbox" id="c5c"><label for="c5c">Capacitor stripe faces GND<span class="why">Reversed, it bursts.</span></label></li>
+      <li><input type="checkbox" id="c5d"><label for="c5d">SD pin of the MAX98357A unconnected</label></li>
+      <li><input type="checkbox" id="c5e"><label for="c5e">Sensor TX on 16, sensor RX on 17</label></li>
+      <li><input type="checkbox" id="c5f"><label for="c5f">Antenna side faces the room</label></li>
+      <li><input type="checkbox" id="c5g"><label for="c5g">SD card inserted</label></li>
+    </ul>
+  </section>
+
+  <section class="phase" id="p6">
+    <div class="phase-head"><span class="phase-num">06</span><h2 id="h-p6">First start and WiFi</h2></div>
+    <p class="phase-sub">10 minutes · phone or laptop</p>
+
+    <p>Plug in USB. A slowly blinking blue LED means access point open, no network stored.</p>
+
+    <ol>
+      <li>Join the network <b>Birdbox</b>, password <code>birdbox123</code>.</li>
+      <li>The setup page opens by itself, otherwise <b>http://192.168.4.1</b>.</li>
+      <li>Under <b>WiFi</b>, tap <b>Scan</b>, pick your network, enter the password, connect.</li>
+      <li>The box tests the connection before storing it. A typo cannot lock you out.</li>
+      <li>Note the address it shows.</li>
+    </ol>
+
+    <div class="note-box">
+      <span class="tag">Two minutes of overlap</span>
+      <p>The access point stays up for two more minutes. Afterwards the box is reachable at
+         its IP or at <b>http://birdbox.local</b>.</p>
+    </div>
+
+    <div class="note-box warn">
+      <span class="tag">If .local fails</span>
+      <p>Some Android and Windows setups cannot resolve <code>.local</code>. Use the IP, and
+         assign a fixed address in the router.</p>
+    </div>
+
+    <div class="note-box stop">
+      <span class="tag">Factory reset</span>
+      <p>Hold <b>BOOT</b> during power-up for three seconds. The LED blinks six times, all
+         settings are cleared, the access point returns.</p>
+    </div>
+  </section>
+
+  <section class="phase" id="p7">
+    <div class="phase-head"><span class="phase-num">07</span><h2 id="h-p7">Setup wizard</h2></div>
+    <p class="phase-sub">15 minutes · wiring mistakes surface here</p>
+
+    <p>The dashboard entry <b>Check all components</b> tests the whole hardware in nine steps.</p>
+
+    <div class="tablewrap">
+      <table>
+        <caption>The nine steps<span>And where to look when one stays red</span></caption>
+        <thead><tr><th>Step</th><th>Tested</th><th>If it fails</th></tr></thead>
+        <tbody>
+          <tr><td><b>1</b> Welcome</td><td class="note">nothing</td><td class="note"></td></tr>
+          <tr><td><b>2</b> Board and power</td><td class="note">Free heap, uptime, reset reason</td>
+              <td class="note"><code>brownout</code> means the capacitor is missing or the supply is too weak</td></tr>
+          <tr><td><b>3</b> SD card</td><td class="note">Detected, readable, writable</td>
+              <td class="note">FAT32? ≤ 32 GB? CS on GPIO 5?</td></tr>
+          <tr><td><b>4</b> Sounds</td><td class="note">WAV files found</td>
+              <td class="note">Files in a subfolder or still MP3</td></tr>
+          <tr><td><b>5</b> Audio</td><td class="note">Test tone</td>
+              <td class="note">Amplifier SD pin must be unconnected, then check the three I2S lines</td></tr>
+          <tr><td><b>6</b> Radar</td><td class="note">LD2410C firmware version</td>
+              <td class="note">TX/RX swapped, or wrong baud rate</td></tr>
+          <tr><td><b>7</b> Presence</td><td class="note">Live readout</td>
+              <td class="note">Antenna side wrong way round, or metal in front</td></tr>
+          <tr><td><b>8</b> Range</td><td class="note">Live bar per gate</td>
+              <td class="note">See next phase</td></tr>
+          <tr><td><b>9</b> Network and time</td><td class="note">Signal, IP, clock</td>
+              <td class="note">No clock means the schedule stays inactive</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c7a"><label for="c7a">All nine steps green</label></li>
+      <li><input type="checkbox" id="c7b"><label for="c7b">Test tone audible</label></li>
+      <li><input type="checkbox" id="c7c"><label for="c7c">Sensor reacts when you step in front</label></li>
+      <li><input type="checkbox" id="c7d"><label for="c7d"><b>Play now</b> produced a bird call</label></li>
+    </ul>
+
+    <div class="note-box stop">
+      <span class="tag">Stop here</span>
+      <p>Solder only once all of this works. Moving a wire on a breadboard costs a minute. The
+         same mistake on perfboard costs an evening.</p>
+    </div>
+  </section>
+
+  <section class="phase" id="p8">
+    <div class="phase-head"><span class="phase-num">08</span><h2 id="h-p8">Trim the range</h2></div>
+    <p class="phase-sub">20 minutes · decides charming or annoying</p>
+
+    <p>The sensor splits its field into nine gates of 75 cm. You set how far out it looks.
+       Details: <a href="../sensor/">radar sensor</a>.</p>
+
+    <ol>
+      <li>Open the wizard at <b>Range</b>. Engineering mode shows every gate as a bar.</li>
+      <li>Stand where the box should start reacting. Note which gate responds.</li>
+      <li>Walk away and note where it stops.</li>
+      <li>Enter that as <b>max moving gate</b>, one less as <b>max stationary gate</b>.</li>
+    </ol>
+
+    <div class="note-box">
+      <span class="tag">Auto-calibration</span>
+      <p><i>Sensor → Auto-calibration</i> measures the empty room for ten seconds and sets all
+         thresholds. You must be out of the detection area, sideways included.</p>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <caption>Starting values</caption>
+        <thead><tr><th>Setting</th><th>Value</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>Max moving gate</td><td><code>3</code></td><td class="note">movement up to 2.25 m</td></tr>
+          <tr><td>Max stationary gate</td><td><code>2</code></td><td class="note">stillness up to 1.50 m</td></tr>
+          <tr><td>Hold time</td><td><code>2 s</code></td><td class="note">how long presence lingers</td></tr>
+          <tr><td>Sensitivity</td><td><code>40–50</code></td><td class="note"><b>Higher is less sensitive</b></td></tr>
+          <tr><td>Cooldown</td><td><code>30 s</code></td><td class="note">quiet time after playing</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small">Gate settings are stored in the sensor itself. They survive reboots and a
+       factory reset of the box.</p>
+
+    <div class="note-box warn">
+      <p>A fan, a curtain or a swaying plant counts as movement. Check those before changing
+         settings.</p>
+    </div>
+  </section>
+
+  <section class="phase" id="p9">
+    <div class="phase-head"><span class="phase-num">09</span><h2 id="h-p9">Power supply</h2></div>
+    <p class="phase-sub">30 minutes · first soldering</p>
+
+    <p>Exactly two wires run from the panel socket to the board. Schematic and USB-C variants:
+       <a href="../hardware/#power">hardware, power supply</a>.</p>
+
+    <div class="note-box warn">
+      <span class="tag">Measure first</span>
+      <p>Multimeter on DC volts across the two loose wires. About <b>5 V</b> is correct.
+         <b>−5 V</b> means swapped wires. <b>0 V</b> means the 5.1 kΩ resistors on CC1 and CC2
+         are missing.</p>
+    </div>
+
+    <div class="note-box stop">
+      <span class="tag">Never both at once</span>
+      <p>USB on the ESP32 and external 5 V on VIN do not mix. Disconnect external power before
+         flashing.</p>
+    </div>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c9a"><label for="c9a">Measured about +5 V</label></li>
+      <li><input type="checkbox" id="c9b"><label for="c9b">Switch in the red wire only</label></li>
+      <li><input type="checkbox" id="c9c"><label for="c9c">Capacitor after the switch, stripe to GND</label></li>
+      <li><input type="checkbox" id="c9d"><label for="c9d">Joints insulated with heat-shrink</label></li>
+      <li><input type="checkbox" id="c9e"><label for="c9e">Strain relief on the cable</label></li>
+    </ul>
+
+    <p class="small">Consumption: about 60 mA idle, peaks to 300 mA while playing.</p>
+  </section>
+
+  <section class="phase" id="p10">
+    <div class="phase-head"><span class="phase-num">10</span><h2 id="h-p10">Solder onto perfboard</h2></div>
+    <p class="phase-sub">90 minutes · the long part</p>
+
+    <div class="note-box">
+      <span class="tag">The one trick</span>
+      <p>Solder female headers, not the modules. Then any part can be swapped, and the SD card
+         stays reachable.</p>
+    </div>
+
+    <h3>Order</h3>
+    <ol>
+      <li><b>Headers.</b> One corner pin first, check it sits flat, then the rest.</li>
+      <li><b>Ground.</b> One continuous GND row, everything star-wired to it, not chained.</li>
+      <li><b>5 V row</b> parallel to it.</li>
+      <li><b>Capacitors.</b> Ceramic as close to the amplifier VIN pins as possible.</li>
+      <li><b>Signal wires</b> underneath, short, not parallel to the 5 V line.</li>
+      <li><b>Measure after each block.</b> Continuity to the destination, none between 5 V and GND.</li>
+    </ol>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c10a"><label for="c10a">Headers sit flat</label></li>
+      <li><input type="checkbox" id="c10b"><label for="c10b">GND star-wired<span class="why">Chained grounds cause hum.</span></label></li>
+      <li><input type="checkbox" id="c10c"><label for="c10c">Ceramic capacitor at the amplifier</label></li>
+      <li><input type="checkbox" id="c10d"><label for="c10d">Every signal line measured</label></li>
+      <li><input type="checkbox" id="c10e"><label for="c10e">Behaves as on the breadboard</label></li>
+    </ul>
+
+    <p class="small">If something worked on the breadboard and not now, it is a cold joint or a
+       missing ground nine times out of ten.</p>
+
+    <h3>Before first power-up</h3>
+    <ol>
+      <li><b>5 V against GND.</b> No continuous beep.</li>
+      <li><b>CC1 and CC2 against GND.</b> About 5.1 kΩ each.</li>
+      <li><b>Capacitor polarity.</b> Stripe to GND.</li>
+      <li><b>Sensor TX on 16, RX on 17.</b></li>
+      <li><b>SD pin of the MAX98357A unconnected.</b></li>
+    </ol>
+  </section>
+
+  <section class="phase" id="p11">
+    <div class="phase-head"><span class="phase-num">11</span><h2 id="h-p11">Into the enclosure</h2></div>
+    <p class="phase-sub">60 minutes · plus print time</p>
+
+    <p>The front stays closed. Dimensions and cross-section:
+       <a href="../hardware/#enclosure">hardware, enclosure</a>. Three rules decide whether it
+       works:</p>
+
+    <ul>
+      <li>Wall in front of the sensor <b>2 mm max</b>, with <b>5 mm</b> of air behind it.</li>
+      <li>The speaker magnet must not sit in the beam. Beside or above, never behind.</li>
+      <li>No carbon-filled or metal-filled filament.</li>
+    </ul>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c11a"><label for="c11a">Speaker sealed all round<span class="why">Otherwise it sounds thin.</span></label></li>
+      <li><input type="checkbox" id="c11b"><label for="c11b">Speaker cloth behind the grille</label></li>
+      <li><input type="checkbox" id="c11c"><label for="c11c">Sensor on spacers, antenna side forward</label></li>
+      <li><input type="checkbox" id="c11d"><label for="c11d">SD card reachable</label></li>
+      <li><input type="checkbox" id="c11e"><label for="c11e">Felt feet</label></li>
+      <li><input type="checkbox" id="c11f"><label for="c11f">Wizard run again with the case closed<span class="why">The enclosure changes the range.</span></label></li>
+    </ul>
+  </section>
+
+  <section class="phase" id="p12">
+    <div class="phase-head"><span class="phase-num">12</span><h2 id="h-p12">Home Assistant</h2></div>
+    <p class="phase-sub">30 minutes · optional · software only</p>
+
+    <p>The radar already knows whether someone is in the room. Over MQTT it can switch your
+       lights, and Home Assistant can control the box. Full setup:
+       <a href="../home-assistant/">Home Assistant and MQTT</a>.</p>
+
+    <ol>
+      <li>Run an MQTT broker. Add-on with HA OS, container with Docker.</li>
+      <li>Add the <b>MQTT</b> integration in Home Assistant.</li>
+      <li>In the box under <b>System → MQTT</b>: broker address, user, password, autodiscovery
+          on.</li>
+      <li>Nothing else. The device appears under <b>Settings → Devices &amp; services</b>.</li>
+    </ol>
+
+    <ul class="todo">
+      <li><input type="checkbox" id="c12a"><label for="c12a">Status reads <code>connected</code></label></li>
+      <li><input type="checkbox" id="c12b"><label for="c12b">Device <b>Birdbox</b> appears under MQTT</label></li>
+      <li><input type="checkbox" id="c12c"><label for="c12c"><code>presence</code> flips to detected</label></li>
+      <li><input type="checkbox" id="c12d"><label for="c12d">Watchdog enabled for Mosquitto<span class="why">Otherwise the box goes silent towards HA after a restart.</span></label></li>
+    </ul>
+  </section>
+
+  <section class="phase" id="done">
+    <div class="phase-head"><span class="phase-num">✓</span><h2 id="h-done">Finished</h2></div>
+    <p class="phase-sub">everything else is in the dashboard</p>
+
+    <div class="cardgrid">
+      <div><h3>Timing</h3><p>Schedule, night quiet, cooldown, maximum play duration.</p></div>
+      <div><h3>Sound</h3><p>Seasonal sets, upload, fade, volume by distance.</p></div>
+      <div><h3>Modes</h3><p>Ambient mode, duet with a second box.</p></div>
+      <div><h3>Sensor</h3><p>Auto-calibration, live bars, engineering mode.</p></div>
+      <div><h3>Integration</h3><p>MQTT, device triggers, DHT climate sensor.</p></div>
+      <div><h3>Maintenance</h3><p>Statistics, backup, firmware update.</p></div>
+    </div>
+
+    <p class="small">The pinout matches <code>config.h</code>. Change it there and this page no
+       longer applies.</p>
+  </section>
+
+  <div class="pager">
+    <a href="../firmware/"><span class="lbl">Previous</span>Firmware &amp; flashing</a>
+    <a class="r" href="../hardware/"><span class="lbl">Next</span>Hardware &amp; wiring</a>
+  </div>
+
+</article>

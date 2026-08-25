@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Firmware and flashing · birdbox</title>
+<meta name="description" content="Flash the birdbox from the browser, build it from source in the Arduino IDE, or let it update itself from GitHub releases.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15191d" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Firmware and flashing · birdbox">
+<meta property="og:description" content="Flash the birdbox from the browser, build it from source in the Arduino IDE, or let it update itself from GitHub releases.">
+<meta property="og:url" content="https://leotrax3d.github.io/birdbox/firmware/">
+<link rel="canonical" href="https://leotrax3d.github.io/birdbox/firmware/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128038;</text></svg>">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+  </button>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.1</span></a>
+  <nav>
+    <a class="hide-sm" href="../guide/">Build guide</a>
+    <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<div class="shell">
+
+<aside class="sidebar">
+  <h4>Start here</h4>
+  <ul>
+    <li><a href="../">Overview</a></li>
+    <li><a href="../firmware/" aria-current="page">Firmware &amp; flashing</a></li>
+    <li><a href="../guide/">Build guide</a></li>
+  </ul>
+  <h4>Reference</h4>
+  <ul>
+    <li><a href="../hardware/">Hardware &amp; wiring</a></li>
+    <li><a href="../sensor/">Radar sensor</a></li>
+    <li><a href="../dashboard/">Dashboard</a></li>
+    <li><a href="../home-assistant/">Home Assistant &amp; MQTT</a></li>
+  </ul>
+  <h4>Project</h4>
+  <ul>
+    <li><a href="../troubleshooting/">Troubleshooting</a></li>
+    <li><a href="../changelog/">Changelog</a></li>
+    <li><a href="https://github.com/leotrax3d/birdbox">Source on GitHub</a></li>
+  </ul>
+</aside>
+
+<div class="main">
+<article>
+
+  <p class="crumb">Start here</p>
+  <h1>Firmware and flashing</h1>
+  <p class="lede">Three ways onto the ESP32: browser, Arduino IDE, or self-update.</p>
+
+  <div class="install">
+    <h2>Web installer</h2>
+    <p>Chrome or Edge on a desktop, ESP32 on USB.</p>
+    <div class="btnrow">
+      <esp-web-install-button manifest="../firmware/manifest.json">
+        <button class="btn" slot="activate">Connect and install</button>
+        <span slot="unsupported" class="unsupported">This browser has no Web Serial. Use Chrome
+          or Edge on a desktop, or build from source below.</span>
+        <span slot="not-allowed" class="unsupported">Web Serial requires HTTPS.</span>
+      </esp-web-install-button>
+    </div>
+  </div>
+
+  <ol>
+    <li>Connect the ESP32 with a <b>data cable</b>, not a charging cable.</li>
+    <li>Press <b>Connect and install</b> and pick the serial port. Windows: <code>COM3</code>
+        or higher.</li>
+    <li>If no port appears, hold <b>BOOT</b> while connecting.</li>
+    <li>Installing erases the flash and writes bootloader, partition table and app. About one
+        minute.</li>
+  </ol>
+
+  <div class="note-box">
+    <span class="tag">First start</span>
+    <p>The box opens the access point <b>Birdbox</b>, password <code>birdbox123</code>. The
+       setup page opens by itself, otherwise go to <b>http://192.168.4.1</b>. Details:
+       <a href="../guide/#p6">build guide, phase 6</a>.</p>
+  </div>
+
+  <h2 id="source">Building from source</h2>
+
+  <p>No libraries to install. Radar driver, WAV player, MQTT client and dashboard are part of
+     the sketch.</p>
+
+<pre><code>git clone https://github.com/leotrax3d/birdbox.git</code></pre>
+
+  <ol>
+    <li>Add the board package under <code>File → Preferences → Additional board manager URLs</code>:
+<pre><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></pre>
+        Then install <b>esp32</b> by Espressif in the Boards Manager.</li>
+    <li>Board: <code>ESP32 Dev Module</code>.</li>
+    <li>Apply the settings below.</li>
+    <li>Open <code>firmware/birdbox/birdbox.ino</code> and upload.</li>
+  </ol>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Board settings<span>Tools menu, Arduino IDE</span></caption>
+      <thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Partition Scheme</td><td><code>Minimal SPIFFS (1.9MB APP with OTA)</code></td>
+            <td class="note"><b>Not the default.</b> The project never uses SPIFFS. The 1.2 MB app slot is too small for the TLS stack.</td></tr>
+        <tr><td>PSRAM</td><td><code>Disabled</code></td><td class="note">DevKit V1 has none</td></tr>
+        <tr><td>Upload Speed</td><td><code>921600</code></td><td class="note">115200 if uploads abort</td></tr>
+        <tr><td>Flash Frequency</td><td><code>80 MHz</code></td><td class="note">default</td></tr>
+        <tr><td>Port</td><td><code>the new one</code></td><td class="note">COM3 upwards on Windows</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note-box warn">
+    <span class="tag">Stale libraries</span>
+    <p>Delete old <code>Audio</code> or <code>SD</code> folders in
+       <code>Documents/Arduino/libraries</code>. They only confuse the compiler.</p>
+  </div>
+
+  <h3 id="dashboard-source">Changing the dashboard</h3>
+
+  <p>Source: <code>firmware/birdbox/ui/index.html</code> and <code>ui/i18n.js</code>. They are
+     gzipped into <code>web_ui.h</code>:</p>
+
+<pre><code>tools/build-ui.sh</code></pre>
+
+  <p>The generated header is committed, so a plain Arduino build needs no script. Run it only
+     after UI changes.</p>
+
+  <h2 id="selfupdate">Self-update</h2>
+
+  <p>With <b>Check for updates</b> on, the box queries GitHub once a day and reports a newer
+     release in the dashboard.</p>
+
+  <div class="note-box warn">
+    <span class="tag">Installing is off by default</span>
+    <p>The connection is encrypted but the certificate is not verified. Anyone intercepting
+       traffic inside your network could push a foreign image. Checking is harmless.
+       Installing is a separate switch.</p>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <caption>Update settings<span>Dashboard → System → Updates</span></caption>
+      <thead><tr><th>Setting</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>Check for updates</code></td><td class="note">Query GitHub, report only</td></tr>
+        <tr><td><code>Install automatically</code></td><td class="note">Download and flash. Off by default</td></tr>
+        <tr><td><code>Interval</code></td><td class="note">Hours between checks. 24 is enough</td></tr>
+        <tr><td><code>Repository</code></td><td class="note"><code>leotrax3d/birdbox</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>A release needs <code>birdbox-app.bin</code> attached. The update is written to the second
+     OTA slot, so a failed download leaves the running firmware intact.</p>
+
+  <h3 id="recovery">Factory reset</h3>
+
+  <p>Hold <b>BOOT</b> during power-up for three seconds. The LED blinks six times, all settings
+     are cleared, the access point is back. SD card files are untouched.</p>
+
+  <div class="pager">
+    <a href="../"><span class="lbl">Previous</span>Overview</a>
+    <a class="r" href="../guide/"><span class="lbl">Next</span>Build guide</a>
+  </div>
+
+</article>
+
+<aside class="onthispage"><strong>On this page</strong></aside>
+
+<footer class="site">
+  <span>MIT licensed</span>
+  <a href="https://github.com/leotrax3d/birdbox">Source</a>
+  <a href="../changelog/">Changelog</a>
+  <a href="https://leotrax3d.dev/impressum.html">Impressum</a>
+  <a href="https://leotrax3d.dev/datenschutzerklaerung.html">Datenschutz</a>
+  <span>Fonts and installer are served from this site. No third-party requests.</span>
+</footer>
+
+</div>
+</div>
+
+<script type="module" src="../esp-web-tools/install-button.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -5,23 +5,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Birdbox</title>
 <style>
+/* Gleiche Gestaltung wie die Projektseite: helle Grundflaeche, ein Akzent,
+   1px-Linien statt Schatten, 3px Radius. Die Schriften der Website liegen
+   dort als Dateien; hier kommen sie vom System, sonst waere das Dashboard
+   um ein Vielfaches groesser. */
 :root{
-  --bg:#10130f; --panel:#191d17; --panel2:#212619; --line:#2f3629;
-  --fg:#e9eee2; --dim:#9aa791; --accent:#8fc65a; --accent2:#5fa8d3;
-  --warn:#e0a33e; --bad:#d9614c; --radius:14px;
+  --bg:#ffffff; --panel:#fafbfc; --panel2:#f3f5f7; --line:#e0e3e7;
+  --line2:#c7ccd2;
+  --fg:#1a1e23; --dim:#6b747d; --accent:#15629d; --accent2:#1f6f45;
+  --accent-ink:#ffffff; --accent-bg:#eaf2f9;
+  --warn:#8a5a00; --bad:#a32b1c; --radius:3px;
+  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:light){
-  :root{--bg:#f4f6f0;--panel:#fff;--panel2:#eef1e8;--line:#dde2d4;
-        --fg:#1c211a;--dim:#5f6b56;--accent:#4d8b1f;--accent2:#2b6f96;}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#15191d; --panel:#1a1f25; --panel2:#1e242a; --line:#2b333b;
+    --line2:#3d4750;
+    --fg:#dde3e9; --dim:#828d97; --accent:#6cb2e8; --accent2:#63b98a;
+    --accent-ink:#0d1116; --accent-bg:#152431;
+    --warn:#dfab52; --bad:#e8776a;
+  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
-  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding-bottom:env(safe-area-inset-bottom)}
+code,kbd,.mono{font-family:var(--mono);font-size:.9em}
 header{position:sticky;top:0;z-index:20;background:var(--panel);
   border-bottom:1px solid var(--line);padding:10px 14px;
   display:flex;align-items:center;gap:10px}
-header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:-.01em;
+  font-family:var(--mono)}
 header .sub{font-size:12px;color:var(--dim);margin-left:auto;text-align:right;line-height:1.3}
 nav{display:flex;gap:4px;overflow-x:auto;background:var(--panel);
   border-bottom:1px solid var(--line);padding:0 8px;position:sticky;top:52px;z-index:19;
@@ -30,75 +44,80 @@ nav::-webkit-scrollbar{display:none}
 nav button{flex:0 0 auto;background:none;border:none;color:var(--dim);
   padding:11px 13px;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;
   font-family:inherit;white-space:nowrap}
-nav button.on{color:var(--fg);border-bottom-color:var(--accent);font-weight:600}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
 main{max-width:820px;margin:0 auto;padding:14px}
 section{display:none} section.on{display:block}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   padding:14px;margin-bottom:12px}
-.card h2{margin:0 0 10px;font-size:14px;text-transform:uppercase;
-  letter-spacing:.7px;color:var(--dim);font-weight:650}
+.card h2{margin:0 0 10px;font-size:11px;text-transform:uppercase;
+  letter-spacing:.09em;color:var(--dim);font-weight:600;
+  font-family:var(--mono)}
 .row{display:flex;align-items:center;gap:10px;padding:7px 0;flex-wrap:wrap}
 .row+.row{border-top:1px solid var(--line)}
 .row label{flex:1 1 190px;min-width:0}
 .row .hint{display:block;font-size:12px;color:var(--dim);font-weight:400}
 input[type=text],input[type=password],input[type=number],select{
-  background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;min-width:0;max-width:100%}
+  background:var(--bg);border:1px solid var(--line2);color:var(--fg);
+  border-radius:3px;padding:8px 10px;font:inherit;font-size:14px;min-width:0;max-width:100%}
 input[type=text],input[type=password]{width:200px}
 input[type=number]{width:100px}
 input[type=range]{flex:1 1 150px;accent-color:var(--accent);min-width:120px}
-button.btn{background:var(--accent);color:#0d1108;border:none;border-radius:9px;
-  padding:9px 15px;font:inherit;font-weight:600;cursor:pointer}
-button.btn.sec{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
-button.btn.danger{background:var(--bad);color:#fff}
+button.btn{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);
+  border-radius:3px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer}
+button.btn.sec{background:var(--bg);color:var(--fg);border:1px solid var(--line2)}
+button.btn.danger{background:var(--bg);color:var(--bad);border:1px solid var(--bad)}
 button.btn:disabled{opacity:.45;cursor:not-allowed}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sw{position:relative;width:46px;height:26px;flex:0 0 auto}
 .sw input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .sw span{position:absolute;inset:0;background:var(--line);border-radius:99px;
-  transition:.18s;pointer-events:none}
+  transition:.15s;pointer-events:none}
 .sw span:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;
   background:#fff;border-radius:50%;transition:.18s}
 .sw input:checked+span{background:var(--accent)}
 .sw input:checked+span:after{transform:translateX(20px)}
 .big{display:flex;align-items:center;gap:14px;padding:6px 0 12px}
-.dot{width:52px;height:52px;border-radius:50%;background:var(--line);flex:0 0 auto;
-  transition:.25s;box-shadow:0 0 0 0 rgba(143,198,90,.5)}
-.dot.on{background:var(--accent);box-shadow:0 0 0 10px rgba(143,198,90,.13)}
-.big .t1{font-size:19px;font-weight:650}
+.dot{width:46px;height:46px;border-radius:3px;background:var(--panel2);
+  border:1px solid var(--line);flex:0 0 auto;transition:.2s}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.big .t1{font-size:19px;font-weight:600}
 .big .t2{font-size:13px;color:var(--dim)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
-.stat{background:var(--panel2);border-radius:10px;padding:9px 11px}
-.stat b{display:block;font-size:19px;font-weight:650;line-height:1.25}
-.stat span{font-size:11.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px}
-.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:9px 11px}
+.stat b{display:block;font-size:19px;font-weight:600;line-height:1.25;
+  font-variant-numeric:tabular-nums}
+.stat span{font-size:10.5px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.08em;font-family:var(--mono)}
+.bar{height:6px;background:var(--line);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:.2s}
 .bar i.b2{background:var(--accent2)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:6px 5px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{color:var(--dim);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+th{color:var(--dim);font-weight:500;font-size:11px;text-transform:uppercase;
+  letter-spacing:.05em;font-family:var(--mono)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .slist td:first-child{width:100%}
 .mini{background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  border-radius:7px;padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer}
+  border-radius:3px;padding:5px 9px;font:inherit;font-size:12.5px;cursor:pointer}
 .mini.d{color:var(--bad)}
-#drop,#otaDrop,#resDrop{border:2px dashed var(--line);border-radius:var(--radius);
+#drop,#otaDrop,#resDrop{border:1px dashed var(--line2);border-radius:var(--radius);
   padding:20px 14px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s}
 #drop.hot,#otaDrop.hot,#resDrop.hot{border-color:var(--accent);color:var(--fg);background:var(--panel2)}
-.prog{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:9px;display:none}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:9px;display:none}
 .prog.on{display:block}
 .prog i{display:block;height:100%;background:var(--accent2);width:0;transition:.15s}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);
   background:var(--panel2);border:1px solid var(--line);color:var(--fg);
-  padding:11px 17px;border-radius:11px;font-size:14px;z-index:120;
-  transition:.25s;opacity:0;box-shadow:0 6px 22px rgba(0,0,0,.35);max-width:92vw}
+  padding:11px 17px;border-radius:3px;font-size:14px;z-index:120;
+  transition:.25s;opacity:0;max-width:92vw}
 #toast.on{transform:translate(-50%,0);opacity:1}
 #toast.bad{border-color:var(--bad)}
 .banner{background:var(--panel2);border:1px solid var(--accent);border-radius:var(--radius);
   padding:12px 14px;margin-bottom:12px;font-size:14px;display:none}
 .banner.on{display:block}
-.log{font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  background:var(--panel2);border-radius:10px;padding:10px;max-height:250px;
+.log{font:12px/1.55 var(--mono);
+  background:var(--panel2);border:1px solid var(--line);border-radius:3px;
+  padding:10px;max-height:250px;
   overflow:auto;white-space:pre-wrap;word-break:break-word}
 .gate{display:grid;grid-template-columns:44px 1fr 40px 1fr 40px;gap:7px;
   align-items:center;padding:5px 0;font-size:13px}
@@ -109,8 +128,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   font-size:12.5px;padding:3px 0}
 .gbar .g{color:var(--dim)}
 .gbar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;
-  background:var(--panel2);border:1px solid var(--line);color:var(--dim)}
+.pill{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;
+  background:var(--panel2);border:1px solid var(--line);color:var(--dim);
+  font-family:var(--mono)}
 .pill.ok{color:var(--accent);border-color:var(--accent)}
 .pill.no{color:var(--bad);border-color:var(--bad)}
 .pill.warn{color:var(--warn);border-color:var(--warn)}
@@ -119,24 +139,24 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .nets div:hover{background:var(--panel2)}
 .nets .s{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nets .r{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-.note{font-size:12.5px;color:var(--dim);margin-top:9px}
+.note{font-size:12.5px;color:var(--dim);margin-top:9px;line-height:1.55}
 
 /* Zeitleiste: zeigt Einblenden, Ruf, Ausblenden und Ruhe im Verhaeltnis */
 .tl-sum{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--fg)}
-.tl{display:flex;height:30px;border-radius:8px;overflow:hidden;
+.tl{display:flex;height:26px;border-radius:3px;overflow:hidden;
     border:1px solid var(--line);background:var(--panel2)}
 .tl .seg{display:flex;align-items:center;justify-content:center;min-width:5px;
     font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;
     transition:flex-grow .18s ease}
 .tl .seg span{padding:0 4px;overflow:hidden;text-overflow:ellipsis}
 .s-in{background:var(--accent2);opacity:.5;color:var(--fg);min-width:12px}
-.s-play{background:var(--accent);color:#0d1108}
+.s-play{background:var(--accent);color:var(--accent-ink)}
 .s-out{background:var(--accent2);opacity:.5;color:var(--fg);min-width:12px}
 .s-cool{background:var(--panel2);color:var(--dim)}
 .tl-key{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;
     font-size:11.5px;color:var(--dim)}
 .tl-key span{display:flex;align-items:center;gap:5px}
-.tl-key i{width:10px;height:10px;border-radius:3px;display:inline-block;
+.tl-key i{width:10px;height:3px;border-radius:2px;display:inline-block;
     border:1px solid var(--line)}
 .unit{font-size:12px;color:var(--dim);margin-left:-4px}
 .slot{display:grid;grid-template-columns:34px 86px 1fr 46px;gap:9px;align-items:center;
@@ -146,11 +166,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 /* ---------- Einrichtungsassistent ---------- */
 .wiz{position:fixed;inset:0;background:rgba(8,10,7,.72);z-index:100;
   display:none;align-items:center;justify-content:center;padding:14px;
-  backdrop-filter:blur(3px)}
+  }
 .wiz.on{display:flex}
-.wizbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+.wizbox{background:var(--panel);border:1px solid var(--line);border-radius:4px;
   width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;
-  box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  }
 .wizhead{padding:15px 18px 10px;border-bottom:1px solid var(--line)}
 .wizhead b{font-size:18px;display:block}
 .wizhead span{font-size:12px;color:var(--dim)}
@@ -171,7 +191,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .chk .tx b{display:block;font-weight:600}
 .chk .tx span{font-size:12.5px;color:var(--dim)}
 .ok{color:var(--accent)} .no{color:var(--bad)} .wn{color:var(--warn)}
-.fix{background:var(--panel2);border-left:3px solid var(--warn);border-radius:0 9px 9px 0;
+.fix{background:var(--panel2);border-left:3px solid var(--warn);border-radius:0 3px 3px 0;
   padding:10px 12px;margin:10px 0;font-size:13.5px}
 .fix b{display:block;margin-bottom:5px}
 .ask{display:flex;gap:9px;margin-top:12px}
@@ -265,9 +285,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <div class="card">
     <h2>Ambient-Modus</h2>
-    <div class="note" style="margin:0 0 8px">Statt eines einzelnen Rufs ein durchgehender
-      Klang, solange jemand im Raum ist. Beim Weggehen blendet er aus. Die Sperrzeit
-      gilt dabei nicht.</div>
+    <div class="note" style="margin:0 0 8px">Dauerklang, solange jemand da ist. Blendet beim Weggehen aus. Ohne Sperrzeit.</div>
     <div class="row"><label>Dauerklang<span class="hint">Ersetzt die Einzelauslösung</span></label>
       <span class="sw"><input type="checkbox" id="c_ambientMode" data-cfg="ambientMode"><span></span></span></div>
     <div class="row"><label>Datei<span class="hint">Leer = bei jedem Durchlauf eine andere aus dem Set</span></label>
@@ -294,12 +312,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <section id="s-sounds">
   <div class="card">
     <h2>Sound-Set</h2>
-    <div class="row"><label>Aktives Set<span class="hint">Unterordner auf der SD-Karte. „Wurzelverzeichnis" = alle Dateien direkt auf der Karte.</span></label>
+    <div class="row"><label>Aktives Set<span class="hint">Unterordner auf der Karte. Wurzelverzeichnis = alle Dateien direkt darauf.</span></label>
       <select id="setSel" onchange="switchSet()"></select></div>
     <div class="row"><label>Automatisch nach Jahreszeit<span class="hint" id="seasonHint">Sucht Ordner <code>fruehling</code>, <code>sommer</code>, <code>herbst</code>, <code>winter</code></span></label>
       <span class="sw"><input type="checkbox" id="c_autoSeason" data-cfg="autoSeason"><span></span></span></div>
-    <div class="note">Lege die Ordner einfach am PC auf der Karte an. Ohne passenden Ordner
-      bleibt das aktuelle Set stehen – die Box wird nie stumm, nur weil ein Ordner fehlt.</div>
+    <div class="note">Ordner am PC auf der Karte anlegen. Fehlt einer, bleibt das aktuelle Set aktiv.</div>
   </div>
 
   <div class="card">
@@ -308,8 +325,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <span style="font-size:12.5px">Landet im Set <b id="dropSet">…</b> · mono, 16 Bit, 22050 Hz</span></div>
     <input type="file" id="fileIn" multiple accept=".wav" hidden>
     <div class="prog" id="upProg"><i></i></div>
-    <div class="note">Beim Hochladen pausiert die Wiedergabe kurz, weil der Schreibzugriff
-      auf die SD-Karte exklusiv ist.</div>
+    <div class="note">Die Wiedergabe pausiert während des Uploads.</div>
   </div>
 
   <div class="card">
@@ -329,8 +345,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <h2>LD2410C</h2>
     <div class="row"><label>Verbindung<span class="hint" id="radarFw">–</span></label>
       <span class="pill" id="radarState">…</span></div>
-    <div class="row"><label>UART benutzen<span class="hint">Aus = nur der OUT-Pin wird ausgewertet.
-      Gates lassen sich dann nicht per Browser einstellen.</span></label>
+    <div class="row"><label>UART benutzen<span class="hint">Aus = nur der OUT-Pin zählt, keine Gate-Einstellung im Browser.</span></label>
       <span class="sw"><input type="checkbox" id="c_radarUart" data-cfg="radarUart"><span></span></span></div>
   </div>
 
@@ -361,8 +376,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <div class="card">
     <h2>Empfindlichkeit pro Gate</h2>
-    <div class="note" style="margin:0 0 8px">Höherer Wert = <b>unempfindlicher</b>.
-      Links Bewegung, rechts ruhend.</div>
+    <div class="note" style="margin:0 0 8px">Höherer Wert = <b>unempfindlicher</b>. Links Bewegung, rechts ruhend.</div>
     <div class="gate" style="color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px">
       <div class="g">Gate</div><div>Bewegung</div><div class="v"></div><div>Ruhend</div><div class="v"></div></div>
     <div id="gateRows"></div>
@@ -370,15 +384,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn" onclick="radarWrite()">In den Sensor schreiben</button>
       <button class="btn sec" onclick="post('/api/radar/read',null,'Aus dem Sensor gelesen',loadConfig)">Aus dem Sensor lesen</button>
     </div>
-    <div class="note">Die Werte bleiben dauerhaft im Sensor gespeichert – auch ohne ESP32.</div>
+    <div class="note">Die Werte bleiben im Sensor gespeichert.</div>
   </div>
 
   <div class="card">
     <h2>Klimasensor</h2>
-    <div class="note" style="margin:0 0 8px">Optionaler DHT11 oder DHT22 an
-      <b>GPIO 4</b> (auf dem DevKit als <code>D4</code> beschriftet), <code>VCC</code> an
-      <b>3V3</b>, <code>GND</code> an <code>GND</code>. Welcher der beiden es ist, erkennt
-      die Box selbst.</div>
+    <div class="note" style="margin:0 0 8px">DHT11 oder DHT22 an <b>GPIO 4</b>, <code>VCC</code> an <b>3V3</b>, <code>GND</code> an <code>GND</code>. Den Typ erkennt die Box selbst.</div>
     <div class="row"><label>Klimasensor benutzen<span class="hint" id="dhtState">–</span></label>
       <span class="sw"><input type="checkbox" id="c_dhtEnabled" data-cfg="dhtEnabled"><span></span></span></div>
     <div class="row"><label>Leseabstand<span class="hint">Sekunden zwischen zwei Messungen</span></label>
@@ -389,9 +400,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <div class="card">
     <h2>Auto-Kalibrierung</h2>
-    <div class="note" style="margin:0 0 8px">Der Sensor misst den leeren Raum aus und setzt
-      alle Schwellwerte selbst. <b>Während der Messung darf niemand im Erfassungsbereich
-      sein</b> – auch nicht seitlich davon.</div>
+    <div class="note" style="margin:0 0 8px">Misst den leeren Raum und setzt alle Schwellwerte selbst. <b>Niemand darf im Erfassungsbereich sein</b>, auch nicht seitlich.</div>
     <div class="row"><label>Messdauer<span class="hint">Sekunden, in denen der Raum leer bleiben muss</span></label>
       <input type="number" id="calibSecs" value="10" min="5" max="60"></div>
     <div class="btns">
@@ -402,8 +411,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <div class="card">
     <h2>Live-Ansicht (Engineering-Modus)</h2>
-    <div class="row"><label>Energie pro Gate anzeigen<span class="hint">Nur zum Einstellen einschalten –
-      der Sensor sendet dabei deutlich mehr Daten.</span></label>
+    <div class="row"><label>Energie pro Gate anzeigen<span class="hint">Nur zum Einstellen einschalten. Der Sensor sendet dann mehr Daten.</span></label>
       <span class="sw"><input type="checkbox" id="engSw"><span></span></span></div>
     <div id="engBars" style="margin-top:10px"></div>
   </div>
@@ -448,10 +456,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="slot" style="color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px">
       <div>An</div><div>Ab</div><div>Lautstärke</div><div class="v"></div></div>
     <div id="slotRows"></div>
-    <div class="note" id="slotNow">Es gilt jeweils das Fenster, dessen Startzeit zuletzt erreicht
-      wurde – wie bei einer Heizungssteuerung. Lautstärke 0 bedeutet stumm.</div>
-    <div class="note">Ohne gültige Uhrzeit (kein WLAN, kein NTP) wird der Plan ignoriert –
-      die Box bleibt lieber hörbar als versehentlich taub.</div>
+    <div class="note" id="slotNow">Es gilt das Fenster, dessen Startzeit zuletzt erreicht wurde. Lautstärke 0 = stumm.</div>
+    <div class="note">Ohne gültige Uhrzeit wird der Plan ignoriert und die Box spielt immer.</div>
   </div>
 
   <div class="card">
@@ -483,8 +489,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn sec" onclick="scan()">Netze suchen</button>
       <button class="btn" id="btnConn" onclick="connectWifi()">Verbinden &amp; speichern</button>
     </div>
-    <div class="note">Der Test dauert bis zu 20 Sekunden. Der Hotspot bleibt währenddessen
-      offen, du verlierst diese Seite also nicht.</div>
+    <div class="note">Dauert bis zu 20 Sekunden. Der Hotspot bleibt offen.</div>
   </div>
 
   <div class="card">
@@ -503,7 +508,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <section id="s-system">
   <div class="card">
     <h2>Einrichtung</h2>
-    <div class="row"><label>Alle Bauteile prüfen<span class="hint">Führt Schritt für Schritt durch Strom, SD-Karte, Audio, Sensor und Netzwerk</span></label>
+    <div class="row"><label>Alle Bauteile prüfen<span class="hint">Prüft Strom, SD-Karte, Audio, Sensor und Netzwerk</span></label>
       <button class="btn" onclick="wizOpen()">Assistent starten</button></div>
   </div>
 
@@ -533,43 +538,30 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <input type="text" id="c_mqttTopic" data-cfg="mqttTopic" maxlength="24"></div>
     <div class="row"><label>Autodiscovery<span class="hint">Meldet die Box selbständig bei Home Assistant an</span></label>
       <span class="sw"><input type="checkbox" id="c_mqttDiscovery" data-cfg="mqttDiscovery"><span></span></span></div>
-    <div class="note">Bei aktiver Autodiscovery erscheint in Home Assistant ein Gerät
-      <b>Birdbox</b> mit vier Einträgen: <b>Präsenz</b> (jemand vor dem Sensor – der
-      Auslöser für Automationen), <b>Distanz</b> in Zentimetern, <b>Aktiv</b> (Schalter,
-      stellt die Box stumm) und <b>Läuft gerade</b> (Name des spielenden Sounds).</div>
-    <div class="row"><label>Sensorwerte mitschicken<span class="hint">Bewegung und Ruhe getrennt, Distanzen,
-      Signalstärke, Zähler, Lautstärkeregler</span></label>
+    <div class="note">Meldet ein Gerät <b>Birdbox</b> an, mit <b>Präsenz</b>, <b>Distanz</b>, <b>Aktiv</b> und <b>Läuft gerade</b>.</div>
+    <div class="row"><label>Sensorwerte mitschicken<span class="hint">Bewegung und Ruhe getrennt, Distanzen, Signalstärke, Zähler, Regler</span></label>
       <span class="sw"><input type="checkbox" id="c_mqttDetail" data-cfg="mqttDetail"><span></span></span></div>
-    <div class="row"><label>Als Auslöser anmelden<span class="hint">Erscheint in HA unter „Wenn“ – ohne Topic-Tipperei</span></label>
+    <div class="row"><label>Als Auslöser anmelden<span class="hint">Erscheint in HA unter „Wenn“</span></label>
       <span class="sw"><input type="checkbox" id="c_mqttTriggers" data-cfg="mqttTriggers"><span></span></span></div>
-    <div class="note">Auslöser: <b>Bewegung erkannt</b>, <b>Bewegung vorbei</b>,
-      <b>Ruf gestartet</b>, <b>Ruf beendet</b>, <b>Duett-Antwort</b>. Sie liegen auf
-      <code id="mqttEventTopic">birdbox/event</code> und feuern nur live – ein
-      Neustart von Home Assistant löst sie nicht nachträglich aus.</div>
+    <div class="note">Auslöser auf <code id="mqttEventTopic">birdbox/event</code>: Bewegung erkannt, Bewegung vorbei, Ruf gestartet, Ruf beendet, Duett-Antwort. Ohne Retain.</div>
     <div class="row"><label>Duett<span class="hint">Antwortet, wenn eine zweite Box ruft</span></label>
       <span class="sw"><input type="checkbox" id="c_duetEnabled" data-cfg="duetEnabled"><span></span></span></div>
     <div class="row"><label>Antwort nach<span class="hint">Millisekunden Wartezeit</span></label>
       <input type="number" id="c_duetDelayMs" data-cfg="duetDelayMs" min="0" max="30000" step="100"></div>
     <div class="row"><label>Duett-Topic<span class="hint">Auf beiden Boxen gleich eintragen</span></label>
       <input type="text" id="c_duetTopic" data-cfg="duetTopic" maxlength="32" autocapitalize="off"></div>
-    <div class="note">Beide Boxen brauchen denselben Broker und dasselbe Duett-Topic, aber
-      <b>verschiedene Gerätenamen</b> – daran erkennt jede den eigenen Ruf und ignoriert ihn.
-      Nur die ausgelöste Box meldet sich; eine Antwort löst keine weitere aus.</div>
-    <div class="note">Kommandos an <code id="mqttCmdTopic">birdbox/cmd</code>:
-      <code>play</code>, <code>stop</code>, <code>on</code>, <code>off</code>,
-      <code>volume 12</code>, <code>set sommer</code>.
-      Der Zustand liegt auf <code id="mqttStateTopic">birdbox/state</code>.</div>
+    <div class="note">Gleicher Broker, gleiches Topic, <b>verschiedene Gerätenamen</b>. Nur die ausgelöste Box meldet sich.</div>
+    <div class="note">Kommandos an <code id="mqttCmdTopic">birdbox/cmd</code>: <code>play</code>, <code>stop</code>, <code>on</code>, <code>off</code>, <code>volume 12</code>, <code>set sommer</code>. Zustand auf <code id="mqttStateTopic">birdbox/state</code>.</div>
   </div>
 
   <div class="card">
     <h2>Einstellungen sichern</h2>
-    <div class="row"><label>Sicherung herunterladen<span class="hint">Alle Einstellungen als Textdatei – ohne WLAN- und MQTT-Passwort</span></label>
+    <div class="row"><label>Sicherung herunterladen<span class="hint">Alle Einstellungen als Textdatei, ohne Passwörter</span></label>
       <a class="btn" href="/api/backup" download style="text-decoration:none">Herunterladen</a></div>
     <div id="resDrop" style="margin-top:10px">Sicherung hierher ziehen oder tippen zum Wiederherstellen</div>
     <input type="file" id="resIn" accept=".txt" hidden>
     <div class="prog" id="resProg"><i></i></div>
-    <div class="note">Praktisch, wenn du eine zweite Box baust – die neun Gate-Empfindlichkeiten
-      musst du dann nicht noch einmal von Hand einstellen.</div>
+    <div class="note">Nützlich für eine zweite Box.</div>
   </div>
 
   <div class="card">
@@ -578,8 +570,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <input type="text" id="c_webUser" data-cfg="webUser" maxlength="24" autocapitalize="off"></div>
     <div class="row"><label>Passwort</label>
       <input type="text" id="c_webPass" data-cfg="webPass" maxlength="32"></div>
-    <div class="note">Nur ein einfacher Schutz vor Mitbewohnern, keine echte Absicherung –
-      die Übertragung läuft unverschlüsselt.</div>
+    <div class="note">Einfacher Schutz, keine echte Absicherung. Die Übertragung ist unverschlüsselt.</div>
   </div>
 
   <div class="card">
@@ -597,10 +588,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn sec" onclick="post('/api/update/check',null,'Suche läuft…')">Jetzt nachsehen</button>
       <button class="btn" id="updInstall" onclick="updInstallNow()" style="display:none">Jetzt installieren</button>
     </div>
-    <div class="note">Die Verbindung zu GitHub ist verschlüsselt, das Zertifikat wird aber
-      nicht geprüft. Wer in deinem Netz mitschneiden kann, könnte der Box theoretisch eine
-      fremde Firmware unterschieben – deshalb ist <b>Suchen</b> voreingestellt und
-      <b>Installieren</b> nicht.</div>
+    <div class="note">Verschlüsselt, aber ohne Zertifikatsprüfung. Deshalb ist <b>Suchen</b> an und <b>Installieren</b> aus.</div>
   </div>
 
   <div class="card">
@@ -608,8 +596,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div id="otaDrop">.bin-Datei hierher ziehen oder tippen</div>
     <input type="file" id="otaIn" accept=".bin" hidden>
     <div class="prog" id="otaProg"><i></i></div>
-    <div class="note">In der Arduino IDE: <i>Sketch → Kompilierte Binärdatei exportieren</i>.
-      Nicht die <code>.bootloader.bin</code> nehmen. Während des Updates die Box nicht ausschalten.</div>
+    <div class="note">Arduino IDE: <i>Sketch → Kompilierte Binärdatei exportieren</i>. Nicht die <code>.bootloader.bin</code>. Box nicht ausschalten.</div>
   </div>
 
   <div class="card">
@@ -618,7 +605,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn sec" onclick="confirm('Box neu starten?')&&post('/api/reboot',null,'Box startet neu…')">Neu starten</button>
       <button class="btn danger" onclick="confirm('Alle Einstellungen inklusive WLAN löschen?')&&post('/api/factory',null,'Zurückgesetzt, Box startet neu…')">Werkseinstellungen</button>
     </div>
-    <div class="note">Alternativ: BOOT-Taste beim Einschalten mehr als 3 Sekunden gedrückt halten.</div>
+    <div class="note">Alternativ: BOOT beim Einschalten 3 Sekunden halten.</div>
   </div>
 </section>
 </main>
@@ -1426,12 +1413,11 @@ var WIZ=[
     h+='<div id="wizBars"></div>';
     h+='<div class="row" style="border:none"><label>Reichweite Bewegung</label>'+
        '<select id="wizGate" onchange="wizSetGate()"></select></div>';
-    h+='<div class="note">Faustregel für eine Birdbox: Gate 3 (2,25 m). '+
-       'Höher heißt, sie zwitschert auch, wenn jemand nur durch den Flur läuft.</div>';
+    h+='<div class="note">Richtwert: Gate 3, also 2,25 m.</div>';
     h+='<div class="ask"><button class="btn" onclick="wizWriteGate()">In den Sensor schreiben</button></div>';
-    h+="<p class='note'>Statt die Empfindlichkeit selbst zu schieben, kann der Sensor den "+
-       "leeren Raum ausmessen und alle Schwellen selbst setzen. Dafür musst du "+
-       "<b>10 Sekunden lang aus dem Erfassungsbereich heraus</b>.</p>";
+    h+="<p class='note'>Der Sensor kann den leeren Raum ausmessen und alle Schwellen "+
+       "selbst setzen. Dafür musst du <b>10 Sekunden lang aus dem Erfassungsbereich "+
+       "heraus</b>.</p>";
     h+='<div class="ask"><button class="btn sec" id="wizCalib" onclick="wizCalib()">'+
        'Automatisch kalibrieren</button></div>';
     h+='<div class="note" id="wizCalibMsg"></div>';
@@ -1583,8 +1569,7 @@ function wizLive(){
     }
     $("wizBars").innerHTML=h;
   } else if($("wizBars") && !ST.eng){
-    $("wizBars").innerHTML='<div class="note">Ohne UART gibt es keine Live-Balken. '+
-      'Stell die Reichweite stattdessen per Handy-App ein (HLKRadarTool).</div>';
+    $("wizBars").innerHTML='<div class="note">Ohne UART keine Live-Balken. Reichweite dann per App (HLKRadarTool).</div>';
   }
 }
 function wizBuildGateSel(){

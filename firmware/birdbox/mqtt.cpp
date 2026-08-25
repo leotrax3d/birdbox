@@ -16,7 +16,7 @@ static unsigned long  gLastAttempt  = 0;
 static unsigned long  gLastPing     = 0;
 static unsigned long  gLastState    = 0;
 static uint16_t       gPacketId     = 1;
-static char           gStatus[48]   = "aus";
+static char           gStatus[48]   = "off";
 
 // Letzter veroeffentlichter Zustand, damit nur bei Aenderung gesendet wird.
 static bool     gLastPresence = false;
@@ -117,7 +117,7 @@ static bool doConnect() {
                           "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
 
   if (!client.connect(gCfg.mqttHost, gCfg.mqttPort, 4000)) {
-    snprintf(gStatus, sizeof(gStatus), "Broker nicht erreichbar");
+    snprintf(gStatus, sizeof(gStatus), "broker unreachable");
     return false;
   }
   client.setNoDelay(true);
@@ -139,7 +139,7 @@ static bool doConnect() {
 
   uint8_t pkt[320];
   int     n = 0;
-  if (rem > sizeof(pkt) - 8) { client.stop(); snprintf(gStatus, sizeof(gStatus), "Zugangsdaten zu lang"); return false; }
+  if (rem > sizeof(pkt) - 8) { client.stop(); snprintf(gStatus, sizeof(gStatus), "credentials too long"); return false; }
 
   pkt[n++] = 0x10;                                 // CONNECT
   writeRemainingLength(pkt, n, rem);
@@ -162,19 +162,19 @@ static bool doConnect() {
   uint16_t len  = 0;
   if (!readPacket(type, buf, sizeof(buf), len, 4000) || type != 0x20 || len < 2) {
     client.stop();
-    snprintf(gStatus, sizeof(gStatus), "Keine Antwort vom Broker");
+    snprintf(gStatus, sizeof(gStatus), "no answer from broker");
     return false;
   }
 
   if (buf[1] != 0x00) {
     const char *why;
     switch (buf[1]) {
-      case 1:  why = "Protokollversion abgelehnt"; break;
-      case 2:  why = "Client-ID abgelehnt";        break;
-      case 3:  why = "Broker nicht verfuegbar";    break;
-      case 4:  why = "Benutzer oder Passwort falsch"; break;
-      case 5:  why = "Nicht autorisiert";          break;
-      default: why = "Abgelehnt";                  break;
+      case 1:  why = "protocol version rejected"; break;
+      case 2:  why = "client ID rejected";        break;
+      case 3:  why = "broker unavailable";    break;
+      case 4:  why = "wrong user or password"; break;
+      case 5:  why = "not authorised";          break;
+      default: why = "rejected";                  break;
     }
     client.stop();
     snprintf(gStatus, sizeof(gStatus), "%s", why);
@@ -183,7 +183,7 @@ static bool doConnect() {
 
   gConnected = true;
   gLastPing  = millis();
-  snprintf(gStatus, sizeof(gStatus), "verbunden");
+  snprintf(gStatus, sizeof(gStatus), "connected");
   return true;
 }
 
@@ -210,7 +210,7 @@ static void publishDiscovery() {
   const String base = baseTopic();
   const String uid  = String(gCfg.hostname[0] ? gCfg.hostname : "birdbox");
   const String dev  = String("\"device\":{\"identifiers\":[\"") + uid + "\"],"
-                      "\"name\":\"Birdbox\",\"manufacturer\":\"Eigenbau\","
+                      "\"name\":\"Birdbox\",\"manufacturer\":\"leotrax3d\","
                       "\"model\":\"ESP32 + LD2410C\"}";
   const String avail = String("\"availability_topic\":\"") + base + "/status\","
                        "\"payload_available\":\"online\",\"payload_not_available\":\"offline\"";
@@ -219,7 +219,7 @@ static void publishDiscovery() {
 
   // Praesenz
   t = "homeassistant/binary_sensor/" + uid + "_presence/config";
-  p = String("{\"name\":\"Praesenz\",\"unique_id\":\"") + uid + "_presence\","
+  p = String("{\"name\":\"Presence\",\"unique_id\":\"") + uid + "_presence\","
       "\"device_class\":\"occupancy\","
       "\"state_topic\":\"" + base + "/state\","
       "\"value_template\":\"{{ value_json.presence }}\","
@@ -228,7 +228,7 @@ static void publishDiscovery() {
 
   // Master-Schalter
   t = "homeassistant/switch/" + uid + "_enabled/config";
-  p = String("{\"name\":\"Aktiv\",\"unique_id\":\"") + uid + "_enabled\","
+  p = String("{\"name\":\"Active\",\"unique_id\":\"") + uid + "_enabled\","
       "\"state_topic\":\"" + base + "/state\","
       "\"value_template\":\"{{ value_json.enabled }}\","
       "\"command_topic\":\"" + base + "/cmd\","
@@ -239,7 +239,7 @@ static void publishDiscovery() {
 
   // Distanz
   t = "homeassistant/sensor/" + uid + "_distance/config";
-  p = String("{\"name\":\"Distanz\",\"unique_id\":\"") + uid + "_distance\","
+  p = String("{\"name\":\"Distance\",\"unique_id\":\"") + uid + "_distance\","
       "\"device_class\":\"distance\",\"unit_of_measurement\":\"cm\","
       "\"state_topic\":\"" + base + "/state\","
       "\"value_template\":\"{{ value_json.distance }}\","
@@ -248,7 +248,7 @@ static void publishDiscovery() {
 
   // Zuletzt gespielt
   t = "homeassistant/sensor/" + uid + "_playing/config";
-  p = String("{\"name\":\"Laeuft gerade\",\"unique_id\":\"") + uid + "_playing\","
+  p = String("{\"name\":\"Now playing\",\"unique_id\":\"") + uid + "_playing\","
       "\"state_topic\":\"" + base + "/state\","
       "\"value_template\":\"{{ value_json.playing }}\","
       + avail + "," + dev + "}";
@@ -270,10 +270,10 @@ static void publishDiscovery() {
   // Klimasensor - nur anmelden, wenn tatsaechlich einer antwortet. Sonst
   // haengt in Home Assistant dauerhaft eine leere Entitaet herum.
   if (gCfg.dhtEnabled && gDht.valid()) {
-    entity("sensor", "temperature", "Temperatur", "temperature",
+    entity("sensor", "temperature", "Temperature", "temperature",
            "\"device_class\":\"temperature\",\"unit_of_measurement\":\"\\u00b0C\","
            "\"suggested_display_precision\":1,");
-    entity("sensor", "humidity", "Luftfeuchte", "humidity",
+    entity("sensor", "humidity", "Humidity", "humidity",
            "\"device_class\":\"humidity\",\"unit_of_measurement\":\"%\","
            "\"suggested_display_precision\":0,");
   }
@@ -281,32 +281,32 @@ static void publishDiscovery() {
   if (gCfg.mqttDetail) {
     // Bewegung und Ruhe getrennt - damit laesst sich in Automationen
     // unterscheiden, ob jemand durchgeht oder sitzen bleibt.
-    entity("binary_sensor", "moving", "Bewegung", "moving",
+    entity("binary_sensor", "moving", "Movement", "moving",
            "\"device_class\":\"motion\",");
-    entity("binary_sensor", "still", "Ruhend anwesend", "still",
+    entity("binary_sensor", "still", "Still present", "still",
            "\"device_class\":\"occupancy\",");
 
-    entity("sensor", "movdist", "Distanz Bewegung", "movDist",
+    entity("sensor", "movdist", "Moving distance", "movDist",
            "\"device_class\":\"distance\",\"unit_of_measurement\":\"cm\",");
-    entity("sensor", "stilldist", "Distanz ruhend", "stillDist",
+    entity("sensor", "stilldist", "Still distance", "stillDist",
            "\"device_class\":\"distance\",\"unit_of_measurement\":\"cm\",");
-    entity("sensor", "movenergy", "Signal Bewegung", "movEnergy",
+    entity("sensor", "movenergy", "Moving signal", "movEnergy",
            "\"unit_of_measurement\":\"%\",\"entity_category\":\"diagnostic\",");
-    entity("sensor", "stillenergy", "Signal ruhend", "stillEnergy",
+    entity("sensor", "stillenergy", "Still signal", "stillEnergy",
            "\"unit_of_measurement\":\"%\",\"entity_category\":\"diagnostic\",");
 
-    entity("sensor", "triggers", "Ausloesungen", "triggers",
+    entity("sensor", "triggers", "Triggers", "triggers",
            "\"state_class\":\"total_increasing\",\"entity_category\":\"diagnostic\",");
-    entity("sensor", "plays", "Abgespielt", "plays",
+    entity("sensor", "plays", "Played", "plays",
            "\"state_class\":\"total_increasing\",\"entity_category\":\"diagnostic\",");
-    entity("sensor", "rssi", "WLAN-Signal", "rssi",
+    entity("sensor", "rssi", "WiFi signal", "rssi",
            "\"device_class\":\"signal_strength\",\"unit_of_measurement\":\"dBm\","
            "\"entity_category\":\"diagnostic\",");
-    entity("sensor", "setname", "Sound-Set", "set", "");
+    entity("sensor", "setname", "Sound set", "set", "");
 
     // Lautstaerke als Regler, nicht nur als Anzeige.
     t = "homeassistant/number/" + uid + "_volume/config";
-    p = String("{\"name\":\"Lautstaerke\",\"unique_id\":\"") + uid + "_volume\","
+    p = String("{\"name\":\"Volume\",\"unique_id\":\"") + uid + "_volume\","
         "\"min\":1,\"max\":21,\"step\":1,\"mode\":\"slider\","
         "\"state_topic\":\"" + base + "/state\","
         "\"value_template\":\"{{ value_json.volume }}\","
@@ -329,9 +329,9 @@ static void publishDiscovery() {
     };
     trigger("motion",        "Radar",      "presence_on");
     trigger("no_motion",     "Radar",      "presence_off");
-    trigger("action",        "Wiedergabe", "play_start");
-    trigger("action",        "Wiedergabe", "play_end");
-    trigger("action",        "Duett",      "duet_reply");
+    trigger("action",        "Playback",   "play_start");
+    trigger("action",        "Playback",   "play_end");
+    trigger("action",        "Duet",       "duet_reply");
   }
 }
 
@@ -351,13 +351,13 @@ static void handleCommand(const String &cmd) {
   c.trim();
   c.toLowerCase();
 
-  if (c == "play")  { playerRequestRandom(gCfg.volume); logEvent("MQTT: abspielen"); return; }
-  if (c == "stop")  { playerRequestStop();              logEvent("MQTT: stopp");     return; }
+  if (c == "play")  { playerRequestRandom(gCfg.volume); logEvent("MQTT: play"); return; }
+  if (c == "stop")  { playerRequestStop();              logEvent("MQTT: stop");     return; }
 
   if (c == "on" || c == "off") {
     gCfg.enabled = (c == "on");
     settingsSave();
-    logEvent("MQTT: Box %s", gCfg.enabled ? "eingeschaltet" : "ausgeschaltet");
+    logEvent("MQTT: box %s", gCfg.enabled ? "enabled" : "disabled");
     mqttPublishState(true);
     return;
   }
@@ -367,7 +367,7 @@ static void handleCommand(const String &cmd) {
     if (v >= 1 && v <= 21) {
       gCfg.volume = v;
       settingsSave();
-      logEvent("MQTT: Lautstaerke %d", v);
+      logEvent("MQTT: volume %d", v);
       mqttPublishState(true);
     }
     return;
@@ -380,13 +380,13 @@ static void handleCommand(const String &cmd) {
       strlcpy(gCfg.soundSet, name.c_str(), sizeof(gCfg.soundSet));
       settingsSave();
       soundsScan();
-      logEvent("MQTT: Set gewechselt auf /%s", gCfg.soundSet);
+      logEvent("MQTT: set switched to /%s", gCfg.soundSet);
       mqttPublishState(true);
     }
     return;
   }
 
-  logEvent("MQTT: unbekanntes Kommando '%s'", cmd.c_str());
+  logEvent("MQTT: unknown command '%s'", cmd.c_str());
 }
 
 // ==========================================================================
@@ -479,7 +479,7 @@ static void handleIncoming() {
 void mqttBegin() {
   gConnected   = false;
   gLastAttempt = 0;
-  snprintf(gStatus, sizeof(gStatus), gCfg.mqttEnabled ? "nicht verbunden" : "aus");
+  snprintf(gStatus, sizeof(gStatus), gCfg.mqttEnabled ? "not connected" : "off");
 }
 
 void mqttStop() {
@@ -490,7 +490,7 @@ void mqttStop() {
     client.stop();
   }
   gConnected = false;
-  snprintf(gStatus, sizeof(gStatus), "aus");
+  snprintf(gStatus, sizeof(gStatus), "off");
 }
 
 bool        mqttConnected()  { return gConnected; }
@@ -560,14 +560,14 @@ void mqttLoop() {
   }
   if (!netStaConnected()) {
     if (gConnected) { client.stop(); gConnected = false;
-                      snprintf(gStatus, sizeof(gStatus), "kein WLAN"); }
+                      snprintf(gStatus, sizeof(gStatus), "no WiFi"); }
     return;
   }
 
   if (gConnected && !client.connected()) {
     gConnected = false;
-    snprintf(gStatus, sizeof(gStatus), "Verbindung verloren");
-    logEvent("MQTT: Verbindung verloren");
+    snprintf(gStatus, sizeof(gStatus), "connection lost");
+    logEvent("MQTT: connection lost");
   }
 
   if (!gConnected) {
@@ -575,7 +575,7 @@ void mqttLoop() {
     gLastAttempt = millis();
 
     if (doConnect()) {
-      logEvent("MQTT verbunden mit %s:%u", gCfg.mqttHost, gCfg.mqttPort);
+      logEvent("MQTT connected to %s:%u", gCfg.mqttHost, gCfg.mqttPort);
       publish(baseTopic() + "/status", "online", true);
       subscribe(baseTopic() + "/cmd");
       gDuetSub = (gCfg.duetEnabled && gCfg.duetTopic[0]) ? String(gCfg.duetTopic) : String();
@@ -592,7 +592,7 @@ void mqttLoop() {
 
   if (discoverySignature() != gDiscoverySig) {
     publishDiscovery();
-    logEvent("MQTT: Entitaeten neu angemeldet");
+    logEvent("MQTT: entities re-announced");
   }
 
   // Duett-Topic nachziehen, wenn es im Dashboard geaendert wurde. Ohne das

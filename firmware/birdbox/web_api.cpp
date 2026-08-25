@@ -476,7 +476,7 @@ static void handleUploadData() {
       sdRelease(); upHoldsSd = false;
       return;
     }
-    logEvent("Upload gestartet: %s", path.c_str());
+    logEvent("Upload started: %s", path.c_str());
 
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (upError.length() || !upFile) return;
@@ -491,7 +491,7 @@ static void handleUploadData() {
       upFile.close();
       if (!upError.length()) {
         upOk = true;
-        logEvent("Upload fertig (%u Bytes)", (unsigned)up.totalSize);
+        logEvent("Upload finished (%u bytes)", (unsigned)up.totalSize);
       }
     }
     if (upHoldsSd) { sdRelease(); upHoldsSd = false; }
@@ -531,7 +531,7 @@ static void handleRestoreData() {
     restoreBuf   = "";
     if (restoreOk) {
       soundsScan();
-      logEvent("Sicherung eingespielt: %d Werte", restoreCount);
+      logEvent("Backup restored: %d values", restoreCount);
     }
   }
 }
@@ -554,7 +554,7 @@ static void handleOtaData() {
       otaError = "Es wird eine .bin-Datei erwartet";
       return;
     }
-    logEvent("OTA-Update gestartet: %s", up.filename.c_str());
+    logEvent("OTA update started: %s", up.filename.c_str());
 
     sdAcquire();                 // Wiedergabe stilllegen
     otaHoldsSd = true;
@@ -576,7 +576,7 @@ static void handleOtaData() {
     if (!otaError.length()) {
       if (Update.end(true)) {
         otaOk = true;
-        logEvent("OTA erfolgreich - Neustart folgt");
+        logEvent("OTA successful, restarting");
       } else {
         otaError = Update.errorString();
       }
@@ -678,7 +678,7 @@ void webBegin() {
     if (soundIndexByPath(p) < 0) { sendText(404, "unbekannte Datei"); return; }
     sdAcquire();
     bool ok = SD.remove(p);
-    if (ok) { soundsScan(); soundsSaveEnabledList(); logEvent("Geloescht: %s", p.c_str()); }
+    if (ok) { soundsScan(); soundsSaveEnabledList(); logEvent("Deleted: %s", p.c_str()); }
     sdRelease();
     sendText(ok ? 200 : 500, ok ? "ok" : "Loeschen fehlgeschlagen");
   });
@@ -696,7 +696,7 @@ void webBegin() {
     sdAcquire();
     bool ok = !SD.exists(target) && SD.rename(p, target);
     if (ok) { soundsScan(); soundsSaveEnabledList();
-              logEvent("Umbenannt: %s -> %s", p.c_str(), target.c_str()); }
+              logEvent("Renamed: %s to %s", p.c_str(), target.c_str()); }
     sdRelease();
     sendText(ok ? 200 : 500, ok ? "ok" : "Umbenennen fehlgeschlagen (Name schon vergeben?)");
   });
@@ -729,7 +729,7 @@ void webBegin() {
     gCfg.autoSeason = paramB("auto", gCfg.autoSeason);
     settingsSave();
     soundsScan();
-    logEvent("Set gewechselt auf %s", activeSetPath().c_str());
+    logEvent("Set switched to %s", activeSetPath().c_str());
     sendJson(200, soundsJson());
   });
 
@@ -794,7 +794,7 @@ void webBegin() {
       gCfg.stillSens[i] = gRadar.cfgStillSens[i];
     }
     settingsSave();
-    logEvent("Sensorkonfiguration eingelesen");
+    logEvent("Sensor configuration read");
     sendText(200, "ok");
   });
 
@@ -830,7 +830,7 @@ void webBegin() {
       }
       delay(20);
     }
-    logEvent("Sensorkonfiguration geschrieben (Gates %d/%d, Hold %d s)",
+    logEvent("Sensor configuration written (gates %d/%d, hold %d s)",
              gCfg.maxMovingGate, gCfg.maxStillGate, gCfg.holdSeconds);
     sendText(200, "ok");
   });
@@ -875,7 +875,7 @@ void webBegin() {
   server.on("/api/radar/factory", HTTP_POST, []() {
     if (needAuth()) return;
     bool ok = gRadar.requestFactoryReset();
-    if (ok) { gRadar.requestRestart(); logEvent("Sensor auf Werkseinstellungen zurueckgesetzt"); }
+    if (ok) { gRadar.requestRestart(); logEvent("Sensor reset to factory defaults"); }
     sendText(ok ? 200 : 504, ok ? "ok" : "Sensor antwortet nicht");
   });
 
@@ -978,7 +978,7 @@ void webBegin() {
   });
 
   server.begin();
-  logEvent("Webserver laeuft auf Port 80");
+  logEvent("Web server running on port 80");
 }
 
 void webLoop() {

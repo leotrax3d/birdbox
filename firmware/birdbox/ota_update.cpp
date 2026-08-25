@@ -143,14 +143,14 @@ static void doCheck() {
   if (versionCompare(FW_VERSION_STR, gLatest) >= 0) {
     snprintf(gMsg, sizeof(gMsg), "Version %s ist die neueste", FW_VERSION_STR);
     gState = UPD_CURRENT;
-    logEvent("Update: schon aktuell (%s)", FW_VERSION_STR);
+    logEvent("Update: already current (%s)", FW_VERSION_STR);
     return;
   }
 
   snprintf(gMsg, sizeof(gMsg), "Version %s ist verfuegbar (installiert: %s)",
            gLatest, FW_VERSION_STR);
   gState = UPD_AVAILABLE;
-  logEvent("Update verfuegbar: %s", gLatest);
+  logEvent("Update available: %s", gLatest);
 }
 
 // ==========================================================================
@@ -167,7 +167,7 @@ static void doInstall() {
 
   setState(UPD_DOWNLOADING, "Laedt herunter");
   gProgress = 0;
-  logEvent("Update %s wird geladen", gLatest);
+  logEvent("Downloading update %s", gLatest);
 
   HTTPClient http;
   if (!http.begin(tlsClient(), String(gAssetUrl))) {
@@ -235,7 +235,7 @@ static void doInstall() {
   snprintf(gMsg, sizeof(gMsg), "Version %s installiert - Neustart", gLatest);
   gState = UPD_DONE;
   gProgress = 100;
-  logEvent("Update auf %s fertig, Neustart", gLatest);
+  logEvent("Update to %s finished, restarting", gLatest);
   delay(600);
   ESP.restart();
 }

@@ -166,7 +166,7 @@ bool setsApplyAuto() {
   strlcpy(gCfg.soundSet, want.c_str(), sizeof(gCfg.soundSet));
   settingsSave();
   soundsScan();
-  logEvent("Jahreszeit-Set gewechselt auf /%s", gCfg.soundSet);
+  logEvent("Seasonal set switched to /%s", gCfg.soundSet);
   return true;
 }
 
@@ -189,7 +189,7 @@ static void loadEnabledList() {
 
 void soundsSaveEnabledList() {
   File f = SD.open(DISABLED_FILE, FILE_WRITE);
-  if (!f) { logEvent("Konnte %s nicht schreiben", DISABLED_FILE); return; }
+  if (!f) { logEvent("Could not write %s", DISABLED_FILE); return; }
   for (int i = 0; i < gSoundCount; i++)
     if (!gSounds[i].enabled) { f.print(gSounds[i].path); f.print("\n"); }
   f.close();
@@ -202,13 +202,13 @@ void soundsScan() {
   // Zeigt die Konfiguration auf einen Ordner, den es nicht mehr gibt,
   // still auf das Wurzelverzeichnis zurueckfallen.
   if (gCfg.soundSet[0] && !setExists(gCfg.soundSet)) {
-    logEvent("Set /%s nicht gefunden - nutze Wurzelverzeichnis", gCfg.soundSet);
+    logEvent("Set /%s not found, using the root directory", gCfg.soundSet);
     gCfg.soundSet[0] = 0;
   }
 
   String dir = activeSetPath();
   File root = SD.open(dir.c_str());
-  if (!root) { logEvent("Ordner %s nicht lesbar", dir.c_str()); return; }
+  if (!root) { logEvent("Folder %s not readable", dir.c_str()); return; }
 
   String prefix = (dir == "/") ? "/" : dir + "/";
 
@@ -233,7 +233,7 @@ void soundsScan() {
   root.close();
 
   loadEnabledList();
-  logEvent("%s: %d Sounds (%d aktiv)", dir.c_str(), gSoundCount, soundsEnabledCount());
+  logEvent("%s: %d sounds (%d enabled)", dir.c_str(), gSoundCount, soundsEnabledCount());
 }
 
 int         soundsCount()          { return gSoundCount; }
@@ -264,7 +264,7 @@ int soundsEnabledCount() {
 void playerBegin() {
   gAudioOk = wav.begin(I2S_BCLK, I2S_LRC, I2S_DOUT);
   if (!gAudioOk)
-    logEvent("FEHLER: I2S liess sich nicht starten (%s)", wav.lastError());
+    logEvent("ERROR: I2S failed to start (%s)", wav.lastError());
   wav.setVolume(0);
   gCurVol = 0;
   gState  = PS_IDLE;
@@ -285,7 +285,7 @@ bool playerPlay(const String &path, int targetVolume) {
   gAmbient = false;
 
   if (!wav.open(SD, path.c_str())) {
-    logEvent("Wiedergabe fehlgeschlagen: %s (%s)", path.c_str(), wav.lastError());
+    logEvent("Playback failed: %s (%s)", path.c_str(), wav.lastError());
     gState = PS_IDLE;
     return false;
   }
@@ -304,7 +304,7 @@ bool playerPlay(const String &path, int targetVolume) {
   gStats.plays++;
   statsMarkDirty();
 
-  logEvent("Spiele %s (Lautstaerke %d)", path.c_str(), targetVolume);
+  logEvent("Playing %s (volume %d)", path.c_str(), targetVolume);
   return true;
 }
 
@@ -332,7 +332,7 @@ static String pickRandomEnabled() {
 
 bool playerPlayRandom(int targetVolume) {
   String p = pickRandomEnabled();
-  if (!p.length()) { logEvent("Keine aktiven Sounds vorhanden"); return false; }
+  if (!p.length()) { logEvent("No enabled sounds"); return false; }
   return playerPlay(p, targetVolume);
 }
 
@@ -346,7 +346,7 @@ bool playerIsAmbient() { return gAmbient; }
 
 bool playerPlayAmbient(int targetVolume) {
   String p = ambientPath();
-  if (!p.length()) { logEvent("Ambient-Modus: keine Datei gefunden"); return false; }
+  if (!p.length()) { logEvent("Ambient mode: no file found"); return false; }
   if (!playerPlay(p, targetVolume)) return false;
   gAmbient = true;
   return true;
@@ -444,9 +444,9 @@ static void serviceRequests() {
       gCurrent    = "Prueftton";
       gPlayStart  = millis();
       gState      = PS_PLAYING;          // kein Fade - der Ton blendet selbst
-      logEvent("Prueftton %d Hz", gReqToneFreq);
+      logEvent("Test tone %d Hz", gReqToneFreq);
     } else {
-      logEvent("Prueftton fehlgeschlagen (%s)", wav.lastError());
+      logEvent("Test tone failed (%s)", wav.lastError());
     }
   }
 }
@@ -476,8 +476,8 @@ void playerLoop() {
       if (!wav.isRunning()) {
         // Im Ambient-Modus nahtlos weiter, sonst ist die Wiedergabe zu Ende.
         if (gAmbient && ambientContinue()) break;
-        if (gAmbient) logEvent("Ambient-Modus beendet: keine Datei mehr");
-        else          logEvent("Wiedergabe beendet");
+        if (gAmbient) logEvent("Ambient mode ended: no file left");
+        else          logEvent("Playback finished");
         finishPlayback();
         break;
       }

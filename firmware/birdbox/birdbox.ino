@@ -123,7 +123,7 @@ bool radarCalibBegin(uint8_t seconds) {
     gCalibState = 3;
     strlcpy(gCalibMsg, "Sensor kennt die Auto-Kalibrierung nicht "
                        "(Firmware aelter als V2.04)", sizeof(gCalibMsg));
-    logEvent("Auto-Kalibrierung nicht moeglich: %s", gCalibMsg);
+    logEvent("Auto-calibration not possible: %s", gCalibMsg);
     return false;
   }
 
@@ -134,7 +134,7 @@ bool radarCalibBegin(uint8_t seconds) {
   gCalibState = 1;
   strlcpy(gCalibMsg, "Messung laeuft - bitte den Bereich verlassen",
           sizeof(gCalibMsg));
-  logEvent("Auto-Kalibrierung gestartet (%u s)", (unsigned)seconds);
+  logEvent("Auto-calibration started (%u s)", (unsigned)seconds);
   return true;
 }
 
@@ -167,12 +167,12 @@ static void radarCalibLoop() {
       gCalibState = 2;
       strlcpy(gCalibMsg, "Fertig - die neuen Werte stehen in den Reglern",
               sizeof(gCalibMsg));
-      logEvent("Auto-Kalibrierung abgeschlossen");
+      logEvent("Auto-calibration finished");
     } else {
       gCalibState = 3;
       strlcpy(gCalibMsg, "Messung fertig, aber die Werte liessen sich "
                          "nicht auslesen", sizeof(gCalibMsg));
-      logEvent("Auto-Kalibrierung: Werte nicht lesbar");
+      logEvent("Auto-calibration: values not readable");
     }
     return;
   }
@@ -181,7 +181,7 @@ static void radarCalibLoop() {
     gCalibState = 3;
     strlcpy(gCalibMsg, "Sensor hat die Messung nicht abgeschlossen",
             sizeof(gCalibMsg));
-    logEvent("Auto-Kalibrierung abgebrochen");
+    logEvent("Auto-calibration aborted");
   }
 }
 
@@ -214,11 +214,11 @@ static void checkFactoryButton() {
   pinMode(RESET_BUTTON, INPUT_PULLUP);
   if (digitalRead(RESET_BUTTON) != LOW) return;
 
-  Serial.println(F("[reset] Taste erkannt - 3 s halten fuer Werksreset"));
+  Serial.println(F("[reset] button detected, hold 3 s for factory reset"));
   unsigned long t0 = millis();
   while (digitalRead(RESET_BUTTON) == LOW) {
     if (millis() - t0 > 3000) {
-      Serial.println(F("[reset] Werksreset - alle Einstellungen geloescht"));
+      Serial.println(F("[reset] factory reset, all settings cleared"));
       for (int i = 0; i < 6; i++) {            // sichtbare Rueckmeldung
         digitalWrite(STATUS_LED, HIGH); delay(90);
         digitalWrite(STATUS_LED, LOW);  delay(90);
@@ -238,7 +238,7 @@ static void checkFactoryButton() {
 void setup() {
   Serial.begin(115200);
   delay(300);
-  Serial.println(F("\n\n=== Birdbox startet ==="));
+  Serial.println(F("\n\n=== birdbox starting ==="));
 
   pinMode(STATUS_LED, OUTPUT);
   digitalWrite(STATUS_LED, LOW);
@@ -257,9 +257,9 @@ void setup() {
     gSdOk = true;
     soundsScan();
     if (soundsCount() == 0)
-      logEvent("Warnung: keine Audiodateien auf der SD-Karte");
+      logEvent("Warning: no audio files on the SD card");
   } else {
-    logEvent("FEHLER: SD-Karte nicht gefunden (FAT32? CS an GPIO 5?)");
+    logEvent("ERROR: SD card not found (FAT32? CS on GPIO 5?)");
   }
 
   // ---------- Audio ----------
@@ -269,17 +269,17 @@ void setup() {
   if (gCfg.radarUart) {
     // Werkseinstellung ist 256000 Baud, manche Module kommen mit 115200.
     if (!gRadar.begin(Serial2, 256000, RADAR_RX, RADAR_TX)) {
-      logEvent("LD2410C bei 256000 Baud still - versuche 115200");
+      logEvent("LD2410C silent at 256000 baud, trying 115200");
       gRadar.begin(Serial2, 115200, RADAR_RX, RADAR_TX);
     }
     if (gRadar.isConnected()) {
       gRadar.readFirmwareVersion();
-      logEvent("LD2410C verbunden (%s)", gRadar.firmware);
+      logEvent("LD2410C connected (%s)", gRadar.firmware);
     } else {
-      logEvent("LD2410C antwortet nicht - es wird nur der OUT-Pin ausgewertet");
+      logEvent("LD2410C not answering, using the OUT pin only");
     }
   } else {
-    logEvent("UART deaktiviert - Auswertung nur ueber den OUT-Pin");
+    logEvent("UART disabled, using the OUT pin only");
   }
 
   // ---------- Klimasensor ----------
@@ -287,10 +287,10 @@ void setup() {
     gDht.begin(DHT_PIN);
     delay(1200);                 // der erste Lesevorgang braucht Vorlauf
     if (gDht.read())
-      logEvent("%s an GPIO %d: %.1f Grad, %.0f%% Feuchte",
+      logEvent("%s on GPIO %d: %.1f C, %.0f%% humidity",
                gDht.kindName(), DHT_PIN, gDht.temperature(), gDht.humidity());
     else
-      logEvent("Klimasensor an GPIO %d antwortet nicht (%s)", DHT_PIN, gDht.lastError());
+      logEvent("Climate sensor on GPIO %d not answering (%s)", DHT_PIN, gDht.lastError());
   }
 
   // ---------- Netzwerk & Weboberflaeche ----------
@@ -299,8 +299,8 @@ void setup() {
   mqttBegin();
   updateBegin();
 
-  logEvent("Bereit. Dashboard: http://%s", netIpString().c_str());
-  Serial.printf("Dashboard: http://%s  bzw.  http://%s.local\n",
+  logEvent("Ready. Dashboard: http://%s", netIpString().c_str());
+  Serial.printf("Dashboard: http://%s or http://%s.local\n",
                 netIpString().c_str(), gCfg.hostname);
 }
 
@@ -338,7 +338,7 @@ void loop() {
   if (gWasBusy && !busy) {
     gLastPlayEnd = millis();
     mqttPublishEvent("play_end");
-    logEvent("Sperrzeit laeuft (%lu s)", (unsigned long)(gCfg.cooldownMs / 1000));
+    logEvent("Cooldown running (%lu s)", (unsigned long)(gCfg.cooldownMs / 1000));
   }
   gWasBusy = busy;
 
@@ -387,7 +387,7 @@ void loop() {
         lastQuietLog = millis();
         gStats.suppressedQuiet++;
         statsMarkDirty();
-        logEvent("Praesenz erkannt, aber Nachtruhe aktiv");
+        logEvent("Presence detected, but quiet hours active");
       }
     } else if (gLastPlayEnd && millis() - gLastPlayEnd < gCfg.cooldownMs) {
       static unsigned long lastCoolLog = 0;
@@ -413,7 +413,7 @@ void loop() {
         soundsEnabledCount() > 0 && baseVolume() > 0) {
       if (playerPlayRandom(baseVolume())) {
         mqttPublishEvent("duet_reply");
-        logEvent("Duett: Antwort auf %s", duetFrom.c_str());
+        logEvent("Duet: replying to %s", duetFrom.c_str());
       }
     }
   }

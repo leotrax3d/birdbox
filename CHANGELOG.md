@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.1
+
+- **Documentation site rewritten.** The build guide is no longer a separate HTML file
+  but part of the site, alongside hardware, sensor, dashboard, Home Assistant,
+  troubleshooting and changelog pages. Sidebar navigation, on-page contents, no
+  third-party requests. Everything in English.
+- **Firmware log output and Home Assistant entity names are English.** Entity
+  `unique_id`s are unchanged, so existing Home Assistant entities and any names you
+  customised there are kept.
+- Typeface for code and labels is now JetBrains Mono, self-hosted like the rest.
+- Removed `docs/firmware-notes.md`; its content is now the dashboard page.
+
+
 ## 1.5.0
 
 - **Self-update from GitHub Releases.** The box asks the API for the newest release,

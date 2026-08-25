@@ -1,0 +1,157 @@
+<article>
+
+  <p class="crumb">Documentation</p>
+  <h1>birdbox</h1>
+  <p class="lede">A box that notices someone walking past and answers with a bird call.
+     The radar sees through the closed front panel. No hole, no lens, no camera.</p>
+
+  <p>Runs on an ESP32 with no external libraries. Radar driver, WAV player, MQTT client and
+     web dashboard are all in this repository.</p>
+
+  <div class="install">
+    <h2>Install from your browser</h2>
+    <p>Chrome or Edge on a desktop, ESP32 on USB. Nothing to download.</p>
+    <div class="btnrow">
+      <esp-web-install-button manifest="firmware/manifest.json">
+        <button class="btn" slot="activate">Connect and install</button>
+        <span slot="unsupported" class="unsupported">This browser has no Web Serial. Use Chrome
+          or Edge on a desktop, or <a href="firmware/">build from source</a>.</span>
+        <span slot="not-allowed" class="unsupported">Web Serial requires HTTPS.</span>
+      </esp-web-install-button>
+      <a class="btn ghost" href="firmware/">Other ways to flash</a>
+    </div>
+  </div>
+
+  <h2 id="how">How it works</h2>
+
+  <figure>
+    <svg viewBox="0 0 900 250" role="img" aria-label="Signal path: the radar reports presence to the ESP32, which reads a WAV file from the SD card and sends it as an I2S stream to the amplifier and speaker.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Sans, sans-serif">
+        <g color="var(--wire-uart)">
+          <rect x="26" y="72" width="132" height="70" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <text x="92" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">LD2410C</text>
+          <text x="92" y="118" text-anchor="middle" font-size="11" fill="currentColor" opacity=".85">24 GHz radar</text>
+          <text x="92" y="134" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">sees through the wall</text>
+        </g>
+        <rect x="330" y="52" width="170" height="110" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <text x="415" y="84" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">ESP32</text>
+        <text x="415" y="106" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">decides whether to play</text>
+        <text x="415" y="132" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">cooldown · schedule · fade</text>
+        <g color="var(--wire-spi)">
+          <rect x="330" y="188" width="170" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <text x="415" y="207" text-anchor="middle" font-size="12.5" font-weight="600" fill="currentColor">microSD</text>
+          <text x="415" y="222" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">WAV files</text>
+        </g>
+        <g color="var(--wire-i2s)">
+          <rect x="590" y="72" width="126" height="70" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <text x="653" y="99" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">MAX98357A</text>
+          <text x="653" y="118" text-anchor="middle" font-size="11" fill="currentColor" opacity=".85">amplifier</text>
+          <text x="653" y="134" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">3 W mono</text>
+        </g>
+        <g color="var(--wire-i2s)">
+          <path d="M796 92 L820 92 L846 72 L846 142 L820 122 L796 122 z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M856 88 q10 19 0 38" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/>
+          <path d="M866 78 q16 29 0 58" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+          <text x="836" y="166" text-anchor="middle" font-size="11" fill="currentColor">speaker</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ah)">
+          <line x1="160" y1="107" x2="322" y2="107"/>
+          <line x1="502" y1="107" x2="584" y2="107"/>
+          <line x1="722" y1="107" x2="790" y2="107"/>
+          <line x1="415" y1="186" x2="415" y2="168"/>
+        </g>
+        <g font-size="10.5" fill="currentColor" opacity=".75" text-anchor="middle">
+          <text x="241" y="98">presence + distance</text>
+          <text x="241" y="122" font-family="JetBrains Mono, monospace" opacity=".8">UART · OUT pin</text>
+          <text x="543" y="98">audio data</text>
+          <text x="543" y="122" font-family="JetBrains Mono, monospace" opacity=".8">I2S</text>
+          <text x="756" y="98">analogue</text>
+          <text x="474" y="180" text-anchor="start" font-family="JetBrains Mono, monospace" opacity=".8">SPI</text>
+        </g>
+        <g stroke="currentColor" stroke-width="1.5" fill="none" opacity=".5">
+          <path d="M392 36 q23 -22 46 0"/>
+          <path d="M401 46 q14 -13 28 0"/>
+          <circle cx="415" cy="52" r="2.4" fill="currentColor" stroke="none"/>
+        </g>
+        <text x="415" y="20" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".6">Wi-Fi · dashboard in the browser</text>
+      </g>
+    </svg>
+    <figcaption>Radar reports presence. The ESP32 checks cooldown and schedule, picks a random
+      WAV file from the SD card, streams it to the amplifier over I2S.</figcaption>
+  </figure>
+
+  <h2 id="what">Features</h2>
+
+  <ul class="specs">
+    <li><b>Presence, not motion</b><span>The LD2410C detects breathing and small movements
+      through plastic. It notices someone sitting still.</span></li>
+    <li><b>WAV from SD</b><span>No MP3 decoder. That is why the firmware still fits beside an
+      OTA slot.</span></li>
+    <li><b>Web dashboard</b><span>Sound sets, schedule, per-gate live bars, upload, backup,
+      firmware update. English and German.</span></li>
+    <li><b>Setup wizard</b><span>Checks all hardware in nine steps before the case is
+      closed.</span></li>
+    <li><b>Home Assistant</b><span>MQTT autodiscovery with device triggers.</span></li>
+    <li><b>Self-update</b><span>Checks GitHub releases. Installing stays a separate
+      switch.</span></li>
+    <li><b>Climate sensor</b><span>Optional DHT11 or DHT22.</span></li>
+  </ul>
+
+  <h2 id="where">Documentation</h2>
+
+  <div class="cardgrid">
+    <a href="firmware/">
+      <h3>Firmware &amp; flashing</h3>
+      <p>Web installer, Arduino IDE, self-update.</p>
+    </a>
+    <a href="guide/">
+      <h3>Build guide</h3>
+      <p>Twelve phases from parts to finished box.</p>
+    </a>
+    <a href="hardware/">
+      <h3>Hardware &amp; wiring</h3>
+      <p>Parts, pinout, power, enclosure.</p>
+    </a>
+    <a href="sensor/">
+      <h3>Radar sensor</h3>
+      <p>Gates, sensitivity, calibration.</p>
+    </a>
+    <a href="home-assistant/">
+      <h3>Home Assistant &amp; MQTT</h3>
+      <p>Broker, entities, triggers, commands.</p>
+    </a>
+    <a href="troubleshooting/">
+      <h3>Troubleshooting</h3>
+      <p>Symptom, first place to look.</p>
+    </a>
+  </div>
+
+  <h2 id="parts">Parts</h2>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Part</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>ESP32 DevKit V1</td><td class="note">38 pins</td></tr>
+        <tr><td>MAX98357A</td><td class="note">I2S amplifier, 3 W mono</td></tr>
+        <tr><td>microSD module</td><td class="note">SPI, <b>3.3 V</b></td></tr>
+        <tr><td>HLK-LD2410C</td><td class="note">24 GHz presence radar</td></tr>
+        <tr><td>Speaker</td><td class="note">4 or 8 Ω, 3 W</td></tr>
+        <tr><td>DHT11 or DHT22</td><td class="note">optional</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Full list including the two required capacitors: <a href="hardware/#parts">hardware</a>.</p>
+
+  <div class="pager">
+    <span></span>
+    <a class="r" href="firmware/"><span class="lbl">Next</span>Firmware &amp; flashing</a>
+  </div>
+
+</article>

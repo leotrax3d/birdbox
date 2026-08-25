@@ -56,7 +56,7 @@ etwas ändern willst.
 
 Der Verstärker läuft an 5 V (VIN), SD-Modul und Radar an **3,3 V**. Die vollständige
 Bauanleitung in zwölf Phasen, samt USB-C-Buchse und CC-Widerständen:
-**[docs/guide/index.html](docs/guide/index.html)**.
+**[Build guide](https://leotrax3d.github.io/birdbox/guide/)** (englisch).
 
 ## Selbst bauen
 
