@@ -1,0 +1,12 @@
+# Normalise line endings in the repository, check out native.
+* text=auto
+
+*.ino   text
+*.h     text
+*.cpp   text
+*.md    text
+*.html  text
+
+*.wav   binary
+*.png   binary
+*.jpg   binary

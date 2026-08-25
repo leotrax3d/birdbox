@@ -54,6 +54,10 @@ step-by-step assembly instructions, including the USB-C socket and the CC resist
 
 ## Getting started
 
+```
+git clone https://github.com/leotrax3d/birdbox.git
+```
+
 1. Install the **ESP32 board package** in the Arduino IDE
    (`https://espressif.github.io/arduino-esp32/package_esp32_index.json`).
 2. Board **ESP32 Dev Module**, partition scheme **Default 4MB with spiffs**.
