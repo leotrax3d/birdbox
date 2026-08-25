@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>birdbox — flash it from your browser</title>
 <meta name="description" content="A presence-triggered birdsong box on an ESP32. Plug it in, press install, done — no toolchain, no libraries.">
+<meta name="theme-color" content="#f5f7f0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e110c" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="birdbox — a box that answers when you walk past">
+<meta property="og:description" content="24 GHz presence radar behind a closed panel, a bird call from an SD card, and a web installer that flashes it from your browser.">
+<meta property="og:url" content="https://leotrax3d.github.io/birdbox/">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://leotrax3d.github.io/birdbox/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>">
 <!-- Schriften liegen im Repo, nicht bei Google: sonst wandert die IP jedes
      Besuchers an einen Server in den USA. -->
@@ -56,9 +64,16 @@ h1 .b{color:var(--accent)}
 .lead{font-size:clamp(17px,2.2vw,20.5px);color:var(--ink2);max-width:34em;margin:18px 0 0}
 
 /* ---------- Installationsfeld ---------- */
+.hero-fig{margin:26px 0 0}
+.hero-fig svg{max-height:290px}
+
+/* Die Install-Karte ist der Zweck der Seite und muss sich von den
+   Inhaltskarten weiter unten absetzen - sonst liest sie sich als eine
+   Kachel unter vielen. */
 .install{
-  margin:34px 0 0;background:var(--panel);border:1px solid var(--line);
-  border-radius:18px;padding:26px;box-shadow:var(--shadow);
+  margin:38px 0 0;background:var(--panel);border:1px solid var(--line);
+  border-top:3px solid var(--accent);
+  border-radius:4px 4px 18px 18px;padding:26px;box-shadow:var(--shadow);
 }
 .install h2{font-size:21px;font-weight:700;margin-bottom:4px}
 .install p{margin:6px 0 0;color:var(--ink2);font-size:15px;max-width:52ch}
@@ -73,6 +88,10 @@ h1 .b{color:var(--accent)}
 .btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
 esp-web-install-button{--esp-tools-button-color:var(--accent);}
+/* Bis das Modul geladen ist, kennt der Browser das Element nicht und zeigt
+   alle Zustaende gleichzeitig - Knopf und beide Fehlermeldungen. Bis dahin
+   nur den Knopf zeigen; welcher Zustand gilt, entscheidet danach das Modul. */
+esp-web-install-button:not(:defined) span[slot]{display:none}
 .unsupported{
   border-left:3px solid var(--warn);background:var(--panel2);color:var(--ink2);
   padding:12px 15px;border-radius:0 10px 10px 0;font-size:14.5px;margin-top:4px;max-width:56ch;
@@ -117,6 +136,9 @@ footer{margin-top:66px;padding:26px 0 44px;border-top:1px solid var(--line);
 footer a{color:var(--ink2)}
 footer .legal{flex-basis:100%;color:var(--dim);font-size:13px}
 
+/* Sichtbarer Fokus fuer alles, was per Tastatur erreichbar ist. */
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -129,6 +151,45 @@ footer .legal{flex-basis:100%;color:var(--dim);font-size:13px}
   <h1>bird<span class="b">box</span></h1>
   <p class="lead">A box that notices you walk past and answers with a bird call. The radar
      sees through the closed front panel — no hole, no lens, no camera in the room.</p>
+
+  <figure class="hero-fig">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Cross-section from the side: the radar sits behind the closed front panel and its detection cone reaches a person standing about two metres away, while the speaker sends sound out through the grille.">
+      <g font-family="IBM Plex Sans, sans-serif">
+        <path d="M232 150 L640 44 L640 256 z" fill="var(--accent)" fill-opacity=".1"/>
+        <path d="M232 150 L640 44 M232 150 L640 256"
+              stroke="var(--accent)" stroke-width="1.2" fill="none" stroke-dasharray="6 5" opacity=".8"/>
+
+        <path d="M78 62 L232 62 L232 238 L78 238 z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <rect x="222" y="62" width="10" height="176" fill="currentColor" opacity=".14"/>
+        <text x="155" y="48" text-anchor="middle" font-size="11.5" fill="currentColor" opacity=".6">the box, from the side</text>
+
+        <rect x="196" y="96" width="14" height="52" rx="3" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
+        <text x="186" y="114" text-anchor="end" font-size="11.5" font-weight="600" fill="var(--accent)">radar</text>
+        <text x="186" y="130" text-anchor="end" font-size="10.5" fill="currentColor" opacity=".6">24 GHz</text>
+
+        <circle cx="150" cy="196" r="26" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="150" cy="196" r="9" fill="currentColor" opacity=".25"/>
+        <text x="112" y="200" text-anchor="end" font-size="11.5" fill="currentColor" opacity=".75">speaker</text>
+
+        <g stroke="currentColor" fill="none" stroke-width="1.5" opacity=".5" stroke-linecap="round">
+          <path d="M246 178 a26 26 0 0 1 0 36"/>
+          <path d="M264 168 a40 40 0 0 1 0 56"/>
+          <path d="M282 158 a54 54 0 0 1 0 76"/>
+        </g>
+
+        <g stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="700" cy="112" r="17"/>
+          <path d="M700 129 L700 196 M700 148 L676 172 M700 148 L724 172 M700 196 L682 246 M700 196 L718 246"/>
+        </g>
+        <text x="700" y="272" text-anchor="middle" font-size="11.5" fill="currentColor" opacity=".7">about 2 m away</text>
+
+        <text x="436" y="146" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--accent)">sees straight through the panel</text>
+        <text x="436" y="165" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".6">breathing is enough — no movement needed</text>
+      </g>
+    </svg>
+    <figcaption>Plastic is transparent at 24 GHz, so the front needs no opening — and
+      nothing in the room is filmed.</figcaption>
+  </figure>
 </header>
 
 <div class="install">
@@ -162,47 +223,6 @@ footer .legal{flex-basis:100%;color:var(--dim);font-size:13px}
   <h2 class="sec">What's inside</h2>
   <p class="sub">Four parts, one sketch, nothing to install</p>
 
-  <figure>
-    <svg viewBox="0 0 900 190" role="img" aria-label="The radar detects presence and tells the ESP32, which reads a WAV file from the SD card and sends it as an I2S stream to the amplifier and on to the speaker.">
-      <defs>
-        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
-        </marker>
-      </defs>
-      <g font-family="IBM Plex Sans, sans-serif">
-        <rect x="8" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <text x="87" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">LD2410C</text>
-        <text x="87" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">24 GHz radar</text>
-
-        <rect x="248" y="38" width="168" height="104" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <text x="332" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">ESP32</text>
-        <text x="332" y="95" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">dashboard, MQTT</text>
-        <text x="332" y="112" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">WAV decoding</text>
-
-        <rect x="248" y="0" width="168" height="0" fill="none"/>
-        <rect x="498" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <text x="577" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">MAX98357A</text>
-        <text x="577" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">I2S amplifier</text>
-
-        <rect x="738" y="52" width="154" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <text x="815" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Speaker</text>
-        <text x="815" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">4–8 Ω, 3 W</text>
-
-        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
-          <path d="M168 90 L240 90"/>
-          <path d="M418 90 L490 90"/>
-          <path d="M658 90 L730 90"/>
-          <path d="M332 172 L332 148"/>
-        </g>
-        <text x="204" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">UART</text>
-        <text x="454" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">I2S</text>
-        <text x="332" y="186" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">microSD · WAV over SPI</text>
-      </g>
-    </svg>
-    <figcaption>The radar only reports presence. Everything else — decoding, timing, the web
-      interface, MQTT — happens on the ESP32 itself.</figcaption>
-  </figure>
-
   <div class="grid">
     <div class="card">
       <h3>Presence, not motion</h3>
@@ -225,6 +245,44 @@ footer .legal{flex-basis:100%;color:var(--dim);font-size:13px}
          through the browser instead of a cable.</p>
     </div>
   </div>
+
+  <figure>
+    <svg viewBox="0 0 900 190" role="img" aria-label="The radar detects presence and tells the ESP32, which reads a WAV file from the SD card and sends it as an I2S stream to the amplifier and on to the speaker.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g font-family="IBM Plex Sans, sans-serif">
+        <rect x="8" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="87" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">LD2410C</text>
+        <text x="87" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">24 GHz radar</text>
+
+        <rect x="248" y="38" width="168" height="104" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="332" y="76" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">ESP32</text>
+        <text x="332" y="95" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">dashboard, MQTT</text>
+        <text x="332" y="112" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">WAV decoding</text>        <rect x="498" y="52" width="158" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="577" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">MAX98357A</text>
+        <text x="577" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">I2S amplifier</text>
+
+        <rect x="738" y="52" width="154" height="76" rx="11" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <text x="815" y="86" text-anchor="middle" font-size="14" font-weight="600" fill="currentColor">Speaker</text>
+        <text x="815" y="105" text-anchor="middle" font-size="11" fill="currentColor" opacity=".62">4–8 Ω, 3 W</text>
+
+        <g stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+          <path d="M168 90 L240 90"/>
+          <path d="M418 90 L490 90"/>
+          <path d="M658 90 L730 90"/>
+          <path d="M332 172 L332 148"/>
+        </g>
+        <text x="204" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">UART</text>
+        <text x="454" y="80" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">I2S</text>
+        <text x="332" y="186" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7">microSD · WAV over SPI</text>
+      </g>
+    </svg>
+    <figcaption>The radar only reports presence. Everything else — decoding, timing, the web
+      interface, MQTT — happens on the ESP32 itself.</figcaption>
+  </figure>
 </section>
 
 <section>

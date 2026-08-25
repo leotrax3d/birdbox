@@ -14,6 +14,9 @@
   automation editor under *When*. Published without the retain flag, so restarting
   Home Assistant does not replay old events.
 - Both additions can be switched off individually (*System → MQTT*).
+- Discovery is now repeated when the set of entities changes. Previously it only ran
+  on connect, so a climate sensor switched on afterwards never reached Home Assistant
+  until the next reboot.
 
 ## 1.3.0
 

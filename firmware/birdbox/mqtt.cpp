@@ -191,7 +191,20 @@ static bool doConnect() {
 // Home-Assistant-Autodiscovery
 // ==========================================================================
 
+// Welche Entitaeten angemeldet gehoeren, haengt an ein paar Schaltern und
+// daran, ob der Klimasensor gerade antwortet. Aendert sich davon etwas, muss
+// die Anmeldung wiederholt werden - sonst fehlt ein nachtraeglich
+// angeschlossener Sensor in Home Assistant bis zum naechsten Neustart.
+static uint8_t discoverySignature() {
+  return (uint8_t)((gCfg.dhtEnabled && gDht.valid() ? 1 : 0) |
+                   (gCfg.mqttDetail    ? 2 : 0) |
+                   (gCfg.mqttTriggers  ? 4 : 0) |
+                   (gCfg.mqttDiscovery ? 8 : 0));
+}
+static uint8_t gDiscoverySig = 0;
+
 static void publishDiscovery() {
+  gDiscoverySig = discoverySignature();
   if (!gCfg.mqttDiscovery) return;
 
   const String base = baseTopic();
@@ -576,6 +589,11 @@ void mqttLoop() {
   }
 
   handleIncoming();
+
+  if (discoverySignature() != gDiscoverySig) {
+    publishDiscovery();
+    logEvent("MQTT: Entitaeten neu angemeldet");
+  }
 
   // Duett-Topic nachziehen, wenn es im Dashboard geaendert wurde. Ohne das
   // wuerde der Schalter erst nach dem naechsten Verbindungsaufbau wirken.
