@@ -7,6 +7,8 @@
 *.md    text
 *.html  text
 
+*.bin   binary
+*.woff2 binary
 *.wav   binary
 *.png   binary
 *.jpg   binary
