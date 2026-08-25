@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0
+
+- **Self-update from GitHub Releases.** The box asks the API for the newest release,
+  compares versions and can write the firmware into the free OTA slot by itself.
+  Checking is on by default, installing is not: the TLS connection is not certificate-
+  verified, so anyone able to intercept traffic on your network could in theory push a
+  foreign image. Looking and reporting is harmless; applying is your decision.
+- **The dashboard speaks English and German.** A switch in the header; the German text is
+  the source and English comes from a dictionary keyed on it, so an untranslated string
+  stays readable German instead of turning into a missing key.
+- **The dashboard is gzipped in flash** (89 kB -> 27 kB). That is what made room for the
+  TLS stack and the second language, and it loads noticeably faster over WiFi.
+- **Partition scheme is now `min_spiffs`** — 1.9 MB per app slot instead of 1.2 MB. The
+  project never used SPIFFS (settings live in NVS, sounds on the SD card), so the space
+  was simply going to waste. **This requires one USB flash**; it cannot be reached over
+  the air from an older build.
+- Fixed: the dashboard died on the first line if the browser blocked `localStorage`.
+
 ## 1.4.0
 
 - **Climate sensor**: optional DHT11 or DHT22 on GPIO 4. The driver detects which of

@@ -29,6 +29,7 @@
 #include "ld2410_driver.h"
 #include "mqtt.h"
 #include "dht_sensor.h"
+#include "ota_update.h"
 
 // ---------------- Laufzeitzustand (auch vom Webserver gelesen) ----------------
 unsigned long  gLastPlayEnd     = 0;      // Ende der letzten Wiedergabe
@@ -296,6 +297,7 @@ void setup() {
   netBegin();
   webBegin();
   mqttBegin();
+  updateBegin();
 
   logEvent("Bereit. Dashboard: http://%s", netIpString().c_str());
   Serial.printf("Dashboard: http://%s  bzw.  http://%s.local\n",
@@ -320,6 +322,7 @@ void loop() {
   netLoop();
   webLoop();
   mqttLoop();
+  updateLoop();
 
   // 4c) Klimasensor nachlesen
   dhtLoop();

@@ -41,6 +41,9 @@
 #define SCHEDULE_SLOTS       4      // Zeitfenster im Tagesplan
 #define LD2410_GATES         9      // Gate 0..8
 #define LOG_LINES           40      // Ringpuffer fuer das Ereignis-Log
+// Firmware-Version. Wird beim Auto-Update mit dem GitHub-Release verglichen.
+#define FW_VERSION_STR   "1.5.0"
+
 #define SETTINGS_MAGIC   0x5A57424Bu  // "ZWBK"
 #define SETTINGS_VERSION     7
 
@@ -139,6 +142,12 @@ struct Settings {
   // Hoechstdauer einer Wiedergabe in Sekunden, 0 = Datei zu Ende spielen.
   // Im Ambient-Modus gilt sie fuer den ganzen Durchlauf, nicht je Datei.
   uint16_t maxPlaySec;
+
+  // --- Auto-Update ueber GitHub Releases ---
+  bool     autoUpdateCheck;    // von sich aus nachsehen
+  bool     autoUpdateInstall;  // gefundene Version auch einspielen
+  uint8_t  updateCheckHours;   // Abstand zwischen zwei Abfragen
+  char     updateRepo[41];     // "benutzer/repo"
 
   // --- Ab Version 7 angehaengt ---
   // Klimasensor (DHT11 / DHT22). Die Bauform erkennt der Treiber selbst.

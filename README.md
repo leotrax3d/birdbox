@@ -1,5 +1,7 @@
 # birdbox
 
+*[Deutsche Fassung](README.de.md)*
+
 A presence-triggered birdsong box. A 24 GHz radar notices someone walking past, and
 the box answers with a bird call — through a closed front panel, with no visible sensor
 and no camera in the room.
@@ -19,7 +21,7 @@ ESP32 board package, open the sketch, press upload. That's the whole toolchain.
   plastic. It sees someone standing still, and it doesn't need line of sight through a
   hole in the case.
 - **Plays a WAV from a microSD card** over an I2S amplifier. No MP3 decoder, which is
-  why the firmware still fits in an OTA-capable partition (see [docs/firmware.md](docs/firmware.md)).
+  why the firmware still fits in an OTA-capable partition (see [docs/firmware-notes.md](docs/firmware-notes.md)).
 - **Web dashboard** for everything: sound sets, volume schedule, sensor tuning with a
   live per-gate bar display, file upload, backup, and over-the-air firmware updates.
 - **Setup wizard** that checks each part in turn — power, card, sounds, audio, radar,
@@ -50,7 +52,7 @@ ESP32 board package, open the sketch, press upload. That's the whole toolchain.
 
 The amplifier runs on 5 V (VIN), the SD module and the radar on **3.3 V**. Full
 step-by-step assembly instructions, including the USB-C socket and the CC resistors:
-[docs/bauanleitung.html](docs/bauanleitung.html) (German).
+[docs/guide/index.html](docs/guide/index.html) (German).
 
 ## Install without a toolchain
 
@@ -66,8 +68,9 @@ git clone https://github.com/leotrax3d/birdbox.git
 
 1. Install the **ESP32 board package** in the Arduino IDE
    (`https://espressif.github.io/arduino-esp32/package_esp32_index.json`).
-2. Board **ESP32 Dev Module**, partition scheme **Default 4MB with spiffs**.
-   Not "Huge APP" — that one has no OTA slot.
+2. Board **ESP32 Dev Module**, partition scheme **Minimal SPIFFS (1.9MB APP with OTA)**.
+   The project never touches SPIFFS, and the default 1.2 MB app slot is too small for
+   the TLS stack the self-updater needs.
 3. Open `firmware/birdbox/birdbox.ino` and upload. No libraries to install.
 4. Put WAV files on a FAT32 microSD card. Mono, 22050 Hz, 16 bit:
    ```
@@ -108,10 +111,25 @@ Commands go to `birdbox/cmd`: `play`, `stop`, `on`, `off`, `volume 12`, `set win
 - **Settings survive updates.** New config fields are appended to the end of the stored
   struct, and older blobs are migrated as a prefix rather than discarded.
 
+## Updating itself
+
+With *Check for updates* on, the box asks GitHub once a day whether a newer release
+exists and says so in the dashboard. Installing is a separate switch, deliberately off
+by default: the connection to GitHub is encrypted but the certificate is not verified,
+so someone able to intercept traffic on your network could in principle serve a
+different image. Checking costs nothing; applying is your call.
+
+A release needs `birdbox-app.bin` attached as an asset — that is the file the box looks
+for. `tools/release.sh` builds it.
+
 ## Layout
 
 ```
 firmware/birdbox/     the sketch — one .ino plus modules, no libraries
+  ui/index.html       the dashboard, source form (edit this one)
+  ui/i18n.js          German-to-English dictionary for the dashboard
+  web_ui.h            generated: ui/ gzipped, do not edit
+  ota_update.*        self-update from GitHub Releases
   ld2410_driver.*     radar protocol, engineering mode, auto-threshold
   wav_player.*        WAV parsing and I2S output
   player.*            sound sets, fades, SD arbitration, event log
@@ -119,8 +137,11 @@ firmware/birdbox/     the sketch — one .ino plus modules, no libraries
   mqtt.*              MQTT 3.1.1 client and HA discovery
   netmgr.*            WiFi, access point, mDNS, NTP
   web_api.*           HTTP API, upload, OTA
-  web_ui.h            the entire dashboard as one PROGMEM string
-docs/                 build guide and firmware notes
+docs/                 = the GitHub Pages site
+  index.html          landing page with the web installer
+  guide/              the build guide, twelve phases (German)
+  firmware/           release binaries + manifest for the web installer
+tools/                build-ui.sh, release.sh
 ```
 
 ## License

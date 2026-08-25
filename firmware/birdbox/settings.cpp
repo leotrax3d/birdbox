@@ -79,6 +79,11 @@ void settingsDefaults(Settings &s) {
 
   s.duetEnabled = false;
   s.duetDelayMs = 2000;
+  s.autoUpdateCheck   = true;
+  s.autoUpdateInstall = false;   // bewusst aus, siehe ota_update.h
+  s.updateCheckHours  = 24;
+  strlcpy(s.updateRepo, "leotrax3d/birdbox", sizeof(s.updateRepo));
+
   s.maxPlaySec  = 0;               // 0 = Datei komplett spielen
 
   s.dhtEnabled     = false;
@@ -295,6 +300,10 @@ bool configApplyKV(const String &k, const String &v) {
   if (k == "dhtTempOffset")  { gCfg.dhtTempOffset  = (int8_t)constrain(n, -100, 100); return true; }
   if (k == "mqttDetail")     { gCfg.mqttDetail     = toBool(v);                 return true; }
   if (k == "mqttTriggers")   { gCfg.mqttTriggers   = toBool(v);                 return true; }
+  if (k == "autoUpdateCheck")   { gCfg.autoUpdateCheck   = toBool(v);          return true; }
+  if (k == "autoUpdateInstall") { gCfg.autoUpdateInstall = toBool(v);          return true; }
+  if (k == "updateCheckHours")  { gCfg.updateCheckHours  = clampU8(n, 1, 240);  return true; }
+  if (k == "updateRepo")        { copyTopic(gCfg.updateRepo, sizeof(gCfg.updateRepo), v); return true; }
   if (k == "maxPlaySec")    { gCfg.maxPlaySec    = clampU16(n, 0, 3600);      return true; }
   if (k == "duetTopic")     { copyTopic(gCfg.duetTopic, sizeof(gCfg.duetTopic), v); return true; }
 
@@ -381,6 +390,10 @@ String settingsExport() {
   kv("dhtTempOffset",  String(gCfg.dhtTempOffset));
   kv("mqttDetail",     String(gCfg.mqttDetail ? 1 : 0));
   kv("mqttTriggers",   String(gCfg.mqttTriggers ? 1 : 0));
+  kv("autoUpdateCheck",   String(gCfg.autoUpdateCheck ? 1 : 0));
+  kv("autoUpdateInstall", String(gCfg.autoUpdateInstall ? 1 : 0));
+  kv("updateCheckHours",  String(gCfg.updateCheckHours));
+  kv("updateRepo",        String(gCfg.updateRepo));
   kv("maxPlaySec",    String(gCfg.maxPlaySec));
   kv("duetTopic",     String(gCfg.duetTopic));
 

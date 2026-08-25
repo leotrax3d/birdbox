@@ -19,6 +19,7 @@
 #include "mqtt.h"
 #include "wav_player.h"
 #include "dht_sensor.h"
+#include "ota_update.h"
 #include "web_ui.h"
 
 #include <WiFi.h>
@@ -29,7 +30,7 @@
 #include <esp_ota_ops.h>
 #include <esp_system.h>
 
-#define FW_VERSION "1.4.0"
+#define FW_VERSION FW_VERSION_STR
 
 static WebServer server(80);
 
@@ -403,6 +404,10 @@ static String selftestJson() {
   o += ",\"calib\":"     + String(gCalibState);
   o += ",\"calibLeft\":" + String(gCalibLeft);
   o += ",\"calibMsg\":\"" + jsonEscape(String(gCalibMsg)) + "\"";
+  o += ",\"upd\":"      + String((int)updateStatus());
+  o += ",\"updMsg\":\"" + jsonEscape(String(updateMessage())) + "\"";
+  o += ",\"updNew\":\"" + jsonEscape(String(updateLatestVersion())) + "\"";
+  o += ",\"updPct\":"   + String(updateProgress());
   o += ",\"ambient\":"   + String(playerIsAmbient() ? "true" : "false");
   o += ",\"dhtOk\":"     + String((gCfg.dhtEnabled && gDht.valid()) ? "true" : "false");
   o += ",\"dhtKind\":\"" + String(gDht.kindName()) + "\"";
@@ -589,9 +594,13 @@ static void handleOtaData() {
 // Routen
 // ==========================================================================
 
+// Das Dashboard liegt gzip-komprimiert im Flash und geht so auch raus - der
+// Browser packt es selbst aus. Das spart rund 52 kB Programmspeicher und
+// macht den Seitenaufbau im WLAN nebenbei spuerbar schneller.
 static void serveIndex() {
   server.sendHeader("Cache-Control", "no-store");
-  server.send_P(200, "text/html", INDEX_HTML);
+  server.sendHeader("Content-Encoding", "gzip");
+  server.send_P(200, "text/html", (const char *)INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
 }
 
 void webBegin() {
@@ -828,6 +837,20 @@ void webBegin() {
 
   // Auto-Kalibrierung: startet nur, laeuft dann in loop() weiter. Der
   // Fortschritt steht in /api/status unter "calib".
+  // ---------- Auto-Update ----------
+  server.on("/api/update/check", HTTP_POST, []() {
+    if (needAuth()) return;
+    updateRequestCheck();
+    sendText(200, "ok");
+  });
+
+  server.on("/api/update/install", HTTP_POST, []() {
+    if (needAuth()) return;
+    if (updateStatus() != UPD_AVAILABLE) { sendText(409, "Keine neuere Version bereit"); return; }
+    updateRequestInstall();
+    sendText(200, "ok");
+  });
+
   server.on("/api/radar/calib", HTTP_POST, []() {
     if (needAuth()) return;
     if (!gCfg.radarUart) { sendText(409, "UART ist deaktiviert"); return; }
