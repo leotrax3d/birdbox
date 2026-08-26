@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.7
+
+- **The test tone answers.** The request was only queued, so the button behaved identically
+  whether the tone played or the I2S driver had never started. The route checks
+  `playerAudioOk()` first and replies with the frequency, duration and volume it accepted,
+  or with the reason it refused.
+- **Playing right now** in the wizard's audio step, next to a line for I2S. If it flips
+  while the tone runs, the ESP32 is doing its part and the fault is after GPIO 22: the
+  amplifier, the wiring or the speaker. Without a multimeter that is the only way to draw
+  that line.
+- An 8 second tone at 440 Hz, long enough to hunt for the speaker by ear.
+
+
 ## 1.5.6
 
 - **SD card diagnosis.** `SD.begin()` returns yes or no, which is useless when the answer is

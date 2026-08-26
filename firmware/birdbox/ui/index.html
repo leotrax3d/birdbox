@@ -1525,7 +1525,7 @@ function loadLog(){
    Einrichtungsassistent
    ========================================================== */
 var wizStep=0, wizOpenNow=false, SELF={}, wizAudioOk=null, wizSeen=false, wizEngWasOn=false;
-var wizDhtSeen=false;
+var wizDhtSeen=false, wizWasBusy=false;
 
 function chk(state,title,detail){
   var ic = state==="ok" ? '<span class="ic ok">✓</span>'
@@ -1617,11 +1617,18 @@ var WIZ=[
   }
 },
 {
-  t:"Audio", s:"Kommt Ton aus dem Lautsprecher?",
+  t:"Audio", s:"Kommt Ton aus dem Lautsprecher?", live:true,
   body:function(){
     var h="<p>Gleich kommt ein Prüfton. Stell die Box so hin, dass du sie hörst.</p>";
+    h+=chk(ST.i2sOk?"ok":"no","I2S läuft",
+        ST.i2sOk?"Der ESP32 sendet Audiodaten an GPIO 22":"Der Treiber ist nicht gestartet");
+    h+=chk(ST.busy?"ok":"","Gibt gerade aus", ST.busy?("läuft: "+esc(ST.playing||"")):"still");
+    h+="<p class=\"note\">Sagt <b>Gibt gerade aus</b> beim Drücken kurz <i>läuft</i>, "+
+       "dann arbeitet die Box richtig und der Fehler sitzt hinter GPIO 22: Verstärker, "+
+       "Verkabelung oder Lautsprecher.</p>";
     h+='<div class="ask"><button class="btn" onclick="wizTone()">Prüfton abspielen</button>'+
-       '<button class="btn sec" onclick="wizTone(1)">Leiser</button></div>';
+       '<button class="btn sec" onclick="wizTone(&quot;lang&quot;)">Langer Ton, 8 s</button>'+
+       '<button class="btn sec" onclick="wizTone(&quot;leise&quot;)">Leiser</button></div>';
     h+='<div class="ask"><button class="btn sec" onclick="wizAudio(1)">Ich höre ihn</button>'+
        '<button class="btn sec" onclick="wizAudio(0)">Kein Ton</button></div>';
     if(wizAudioOk===1) h+=chk("ok","Audio funktioniert","Verstärker und Lautsprecher sind in Ordnung");
@@ -1868,6 +1875,11 @@ function wizLive(){
      Sobald sie da ist, den Schritt einmal neu zeichnen. */
   if(st.t==="Klimasensor" && ST.dhtOk && !wizDhtSeen){ wizDhtSeen=true; setTimeout(wizRender,300); }
 
+  /* Die Anzeige "Gibt gerade aus" ist der Ersatz fuer ein Messgeraet. Sie
+     muss den kurzen Prueftton auch wirklich zeigen, also bei jeder Aenderung
+     neu zeichnen. */
+  if(st.t==="Audio" && !!ST.busy !== wizWasBusy){ wizWasBusy=!!ST.busy; wizRender(); return; }
+
   if($("wizDot")){
     $("wizDot").classList.toggle("on",ST.presence);
     $("wizPres").textContent=ST.presence?"Erkannt!":"warte…";
@@ -1946,11 +1958,15 @@ function wizCalibShow(s){
   else if(s.calib===2){ m.textContent="Fertig. Die Schwellen stehen jetzt im Sensor."; }
   else if(s.calib===3) m.textContent=s.calibMsg||"Kalibrierung fehlgeschlagen.";
 }
-function wizTone(quiet){
+/* Der Knopf meldete bisher nichts zurueck, weder Erfolg noch Fehler. Ohne
+   Messgeraet ist das die einzige Rueckmeldung, die es gibt - also anzeigen,
+   was die Box antwortet. */
+function wizTone(art){
   var fd=new FormData();
-  fd.append("freq",880); fd.append("ms",1500);
-  fd.append("vol",quiet?6:(CFG.volume||14));
-  post("/api/test/tone",fd);
+  if(art==="lang"){ fd.append("freq",440); fd.append("ms",8000); }
+  else            { fd.append("freq",880); fd.append("ms",1500); }
+  fd.append("vol", art==="leise" ? 6 : (CFG.volume||14));
+  post("/api/test/tone",fd,null,function(txt){ toast(txt); });
 }
 function wizAudio(ok){ wizAudioOk=ok; wizRender(); }
 

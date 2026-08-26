@@ -208,6 +208,10 @@ var EN = {
 "antwortet nicht":"not answering", "nicht angeschlossen":"not connected",
 "Erweiterte Einstellungen ein- und ausblenden":"Show or hide advanced settings",
 
+/* --- ergaenzt in 1.5.7: Audio-Diagnose --- */
+"I2S läuft":"I2S is running", "Gibt gerade aus":"Playing right now",
+"Langer Ton, 8 s":"Long tone, 8 s", "still":"silent",
+
 /* --- ergaenzt in 1.5.6: SD-Diagnose --- */
 "Karte neu einlesen":"Read the card again",
 "Neu einlesen":"Read again",

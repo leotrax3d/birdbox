@@ -5,6 +5,17 @@
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
 
+  <h2 id="v157">1.5.7</h2>
+  <ul>
+    <li><b>The test tone answers.</b> It used to be queued silently, so the button looked
+        identical whether the tone played or the I2S driver was not running at all. The
+        route now checks first and replies in plain text.</li>
+    <li><b>Playing right now</b> in the wizard's audio step, next to an I2S line. If it
+        flips while the tone runs, the ESP32 is doing its part and the fault is after
+        GPIO 22. That is the measurement most people cannot take.</li>
+    <li>An 8 second tone, long enough to find the speaker by ear.</li>
+  </ul>
+
   <h2 id="v156">1.5.6</h2>
   <ul>
     <li><b>SD card diagnosis.</b> Mounting is retried at 4 MHz, 2 MHz and 1 MHz, since

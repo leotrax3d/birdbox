@@ -254,6 +254,8 @@ static String statusJson() {
   }
 
   o += ",\"playing\":\"" + jsonEscape(playerCurrent()) + "\"";
+  o += ",\"busy\":"      + String(playerIsBusy() ? "true" : "false");
+  o += ",\"i2sOk\":"     + String(playerAudioOk() ? "true" : "false");
   o += ",\"vol\":"       + String(playerVolume());
   o += ",\"enabled\":"   + String(gCfg.enabled ? "true" : "false");
   // Einmal ermitteln statt viermal - jeder Aufruf geht ueber getLocalTime().
@@ -812,11 +814,17 @@ void webBegin() {
   server.on("/api/test/tone", HTTP_POST, []() {
     if (needAuth()) return;
     if (updateLocked()) return;
+    /* Vorher pruefen und im Klartext antworten. Der Auftrag wird sonst nur
+       in die Warteschlange gelegt, und der Knopf meldet Erfolg, auch wenn
+       das I2S gar nicht laeuft - genau die Rueckmeldung, die beim Suchen
+       fehlt. */
+    if (!playerAudioOk()) { sendText(503, "I2S is not running, check the serial log"); return; }
+    if (sdIsRequested())  { sendText(409, "Card busy, try again"); return; }
     uint16_t f  = (uint16_t)constrain(paramL("freq", 880), 50, 8000);
     uint16_t ms = (uint16_t)constrain(paramL("ms", 1500), 100, 8000);
     int      v  = (int)constrain(paramL("vol", gCfg.volume), 1, 21);
     playerRequestTone(f, ms, v);
-    sendText(200, "ok");
+    sendText(200, String("Tone ") + f + " Hz, " + (int)(ms / 100) / 10.0 + " s, volume " + v + " of 21");
   });
 
   server.on("/api/test/led", HTTP_POST, []() {
