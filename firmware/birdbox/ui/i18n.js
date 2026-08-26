@@ -207,6 +207,15 @@ var EN = {
 "Temperatur":"Temperature", "Luftfeuchte":"Humidity",
 "antwortet nicht":"not answering", "nicht angeschlossen":"not connected",
 "Erweiterte Einstellungen ein- und ausblenden":"Show or hide advanced settings",
+
+/* --- ergaenzt in 1.5.3: Assistenten-Schritt Klimasensor --- */
+"Klimasensor":"Climate sensor",
+"Optional: Temperatur und Luftfeuchte":"Optional: temperature and humidity",
+"Klimasensor einschalten":"Turn the climate sensor on",
+"Habe keinen":"I do not have one",
+"Doch keinen anschließen":"Not connecting one after all",
+"Sensor antwortet":"Sensor answers",
+"Keine Messwerte":"No readings",
 "Updates verwalten":"Manage updates", "Update verfügbar":"Update available",
 "Kein Update":"No update", "Sucht":"Checking", "Fertig":"Done",
 "Fehlgeschlagen":"Failed", "Wird installiert":"Installing", "Startet neu":"Restarting",

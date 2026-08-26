@@ -1475,6 +1475,7 @@ function loadLog(){
    Einrichtungsassistent
    ========================================================== */
 var wizStep=0, wizOpenNow=false, SELF={}, wizAudioOk=null, wizSeen=false, wizEngWasOn=false;
+var wizDhtSeen=false;
 
 function chk(state,title,detail){
   var ic = state==="ok" ? '<span class="ic ok">✓</span>'
@@ -1642,6 +1643,39 @@ var WIZ=[
   }
 },
 {
+  t:"Klimasensor", s:"Optional: Temperatur und Luftfeuchte", live:true,
+  body:function(){
+    var h="<p>Ein DHT11 oder DHT22 an <b>GPIO 4</b> ist optional. Ohne ihn "+
+          "funktioniert alles andere unverändert. Diesen Schritt kannst du überspringen.</p>";
+
+    if(!CFG.dhtEnabled){
+      h+='<div class="ask"><button class="btn" onclick="wizDht(1)">Klimasensor einschalten</button>'+
+         '<button class="btn sec" onclick="wizGo(1)">Habe keinen</button></div>';
+      return h;
+    }
+
+    h+=chk(ST.dhtOk?"ok":"","Sensor antwortet",
+        ST.dhtOk?(ST.dhtKind+" erkannt"):"noch keine Messung – bis zu 10 Sekunden");
+    if(ST.dhtOk){
+      var dec=(typeof LANG!=="undefined"&&LANG==="de")?",":".";
+      h+=chk("ok","Temperatur", ST.temp.toFixed(1).replace(".",dec)+" °C");
+      h+=chk("ok","Luftfeuchte", Math.round(ST.hum)+" %");
+      h+="<p class='note'>Der Typ wird beim Lesen erkannt, du musst nichts einstellen. "+
+         "Abweichung durch Eigenerwärmung korrigierst du unter <b>Sensor → Klimasensor</b>.</p>";
+    }else{
+      h+=fix("Keine Messwerte",
+        "<ul><li><b>Datenleitung an GPIO 4</b>, VCC an 3V3, GND gemeinsam.</li>"+
+        "<li><b>Pull-up 4,7 bis 10 kΩ</b> zwischen Datenleitung und 3V3. Der interne "+
+        "Widerstand des ESP32 ist mit rund 45 kΩ zu schwach. Module mit drei Pins haben "+
+        "ihn schon drauf, nackte Sensoren mit vier Beinen nicht.</li>"+
+        "<li>Der DHT11 liefert nur ganze Grad. Krumme Werte bedeuten DHT22.</li>"+
+        "<li>Erste Messung nach dem Einschalten schlägt oft fehl, das ist normal.</li></ul>");
+      h+='<div class="ask"><button class="btn sec" onclick="wizDht(0)">Doch keinen anschließen</button></div>';
+    }
+    return h;
+  }
+},
+{
   t:"Netzwerk und Zeit", s:"Ist die Box erreichbar?", auto:true,
   body:function(){
     var s=SELF, h="";
@@ -1683,6 +1717,8 @@ var WIZ=[
     h+=line(wizAudioOk!==0,"Audio", wizAudioOk===1?"bestätigt":(wizAudioOk===0?"kein Ton":"nicht geprüft"));
     h+=line(!s.radarUart||s.radarOk,"Sensor (UART)", s.radarUart?(s.radarOk?"verbunden":"keine Daten"):"nicht genutzt");
     h+=line(wizSeen,"Präsenzerkennung", wizSeen?"getestet":"nicht getestet");
+    if(CFG.dhtEnabled)
+      h+=line(ST.dhtOk,"Klimasensor", ST.dhtOk?(ST.dhtKind+" liefert Werte"):"antwortet nicht");
     h+=line(s.sta,"WLAN", s.sta?"verbunden":"Hotspot-Modus");
 
     h+= probleme===0
@@ -1702,7 +1738,7 @@ function wizSetLang(){
   setLang(LANG==="de"?"en":"de");
 }
 function wizOpenAt(step){
-  wizStep=step||0; wizOpenNow=true; wizAudioOk=null; wizSeen=false;
+  wizStep=step||0; wizOpenNow=true; wizAudioOk=null; wizSeen=false; wizDhtSeen=false;
   $("wiz").classList.add("on");
   wizRender();
 }
@@ -1775,6 +1811,10 @@ function wizLive(){
 
   wizCalibShow(ST);
 
+  /* Der Klimasensor braucht bis zu zehn Sekunden bis zur ersten Messung.
+     Sobald sie da ist, den Schritt einmal neu zeichnen. */
+  if(st.t==="Klimasensor" && ST.dhtOk && !wizDhtSeen){ wizDhtSeen=true; setTimeout(wizRender,300); }
+
   if($("wizDot")){
     $("wizDot").classList.toggle("on",ST.presence);
     $("wizPres").textContent=ST.presence?"Erkannt!":"warte…";
@@ -1808,6 +1848,18 @@ function wizBuildGateSel(){
   sel.value=CFG.maxMovingGate||3;
 }
 function wizSetGate(){ /* Wert wird erst beim Schreiben uebernommen */ }
+
+/* Schaltet den Klimasensor im Assistenten an oder aus. Die Firmware holt
+   das begin() selbst nach, ein Neustart ist nicht noetig. */
+function wizDht(on){
+  var fd=new FormData();
+  fd.append("dhtEnabled", on?1:0);
+  post("/api/config",fd,null,function(){
+    loadConfig().then(function(){
+      if(!on) wizGo(1); else wizRender();
+    });
+  });
+}
 function wizWriteGate(){
   var g=$("wizGate").value;
   var fd=new FormData();

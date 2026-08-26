@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.3
+
+- **Fixed: the climate sensor did nothing when switched on in the dashboard.** `begin()`
+  ran only at boot, and only when the sensor was already enabled, so the pin stayed unset
+  and `read()` bailed out before touching it. Enabling it in the dashboard produced no
+  reading, no error and no Home Assistant entity. It is set up now as soon as the switch
+  goes on, no restart needed.
+- The setup wizard has a climate sensor step: switch it on, watch the first reading arrive,
+  wiring help if it stays quiet. Note the 4.7k to 10k pull-up: the ESP32 internal one is
+  about 45k and too weak for the DHT.
+- Driver messages are English.
+
+
 ## 1.5.2
 
 - **Ambient mode has its own signal.** Playback still triggers on movement only.

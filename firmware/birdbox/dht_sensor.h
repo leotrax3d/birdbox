@@ -24,6 +24,7 @@ public:
   enum Kind : uint8_t { UNKNOWN = 0, DHT11 = 11, DHT22 = 22 };
 
   void begin(int pin);
+  bool ready() const { return _pin >= 0; }
 
   // Liest hoechstens alle minIntervalMs neu ein; sonst kommt der letzte Wert.
   // Gibt true zurueck, wenn gueltige Werte vorliegen.

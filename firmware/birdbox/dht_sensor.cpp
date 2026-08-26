@@ -13,14 +13,14 @@ void DhtSensor::begin(int pin) {
   _lastTry = 0;
   _valid   = false;
   _kind    = UNKNOWN;
-  _err     = "noch nicht gelesen";
+  _err     = "not read yet";
 }
 
 const char *DhtSensor::kindName() const {
   switch (_kind) {
     case DHT11: return "DHT11";
     case DHT22: return "DHT22";
-    default:    return "unbekannt";
+    default:    return "unknown";
   }
 }
 
@@ -63,7 +63,7 @@ bool DhtSensor::readRaw(uint8_t out[5]) {
   }
   portEXIT_CRITICAL(&dhtMux);
 
-  if (!ok) { _err = "keine Antwort vom Sensor"; return false; }
+  if (!ok) { _err = "no answer from the sensor"; return false; }
 
   memset(out, 0, 5);
   for (int i = 0; i < 40; i++) {
@@ -75,7 +75,7 @@ bool DhtSensor::readRaw(uint8_t out[5]) {
   }
 
   uint8_t sum = out[0] + out[1] + out[2] + out[3];
-  if (sum != out[4]) { _err = "Pruefsumme falsch"; return false; }
+  if (sum != out[4]) { _err = "checksum mismatch"; return false; }
   return true;
 }
 
@@ -105,14 +105,14 @@ bool DhtSensor::decode(const uint8_t b[5]) {
   } else if (plaus22) {
     _kind = DHT22; _hum = h22; _temp = t22;
   } else {
-    _err = "Werte unplausibel";
+    _err = "values out of range";
     return false;
   }
   return true;
 }
 
 bool DhtSensor::read() {
-  if (_pin < 0) { _err = "kein Pin gesetzt"; return false; }
+  if (_pin < 0) { _err = "pin not set"; return false; }
   if (_lastTry && millis() - _lastTry < MIN_INTERVAL_MS) return _valid;
   _lastTry = millis();
 
@@ -139,6 +139,15 @@ bool DhtSensor::read() {
 
 void dhtLoop() {
   if (!gCfg.dhtEnabled) return;
+
+  /* Der Schalter im Dashboard laesst sich jederzeit umlegen, begin() lief
+     aber nur beim Start. Wer den Sensor nachtraeglich einschaltete, bekam
+     nie einen Messwert - der Pin war schlicht nie gesetzt. Also hier
+     nachholen, sobald der Schalter an ist. */
+  if (!gDht.ready()) {
+    gDht.begin(DHT_PIN);
+    logEvent("Climate sensor switched on, GPIO %d", DHT_PIN);
+  }
 
   static uint32_t last = 0;
   uint32_t iv = (uint32_t)gCfg.dhtIntervalSec * 1000UL;

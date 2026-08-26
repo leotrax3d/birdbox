@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.2</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.3</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -63,6 +63,17 @@
   <h1>Changelog</h1>
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
+
+  <h2 id="v153">1.5.3</h2>
+  <ul>
+    <li><b>Fixed: the climate sensor did nothing when switched on in the dashboard.</b>
+        <code>begin()</code> ran only at boot, so the pin was never set and the driver
+        bailed out before touching it. It is set up now as soon as the switch goes on,
+        no restart needed.</li>
+    <li>The setup wizard has a climate sensor step: switch it on, watch the first reading
+        arrive, wiring help if it stays quiet.</li>
+    <li>Driver messages are English.</li>
+  </ul>
 
   <h2 id="v152">1.5.2</h2>
   <ul>
