@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.8
+
+- **Bytes actually written to I2S** are counted and shown in the wizard's audio step. The
+  player state says only that the state machine is running; this number says whether samples
+  reach the DMA. About 130 kB per second of tone. If it climbs and there is still no sound,
+  the fault is provably after GPIO 22.
+- Fixed: a test tone set `gPlayStart` but not `gSessionStart`, so with a maximum play
+  duration configured the stale value made it stop on the first loop iteration.
+- The "now playing" name for a test tone was still the German `Prueftton`, which reached
+  Home Assistant.
+
+
 ## 1.5.7
 
 - **The test tone answers.** The request was only queued, so the button behaved identically

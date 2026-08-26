@@ -1525,7 +1525,7 @@ function loadLog(){
    Einrichtungsassistent
    ========================================================== */
 var wizStep=0, wizOpenNow=false, SELF={}, wizAudioOk=null, wizSeen=false, wizEngWasOn=false;
-var wizDhtSeen=false, wizWasBusy=false;
+var wizDhtSeen=false, wizWasBusy=false, wizLastBytes=-1;
 
 function chk(state,title,detail){
   var ic = state==="ok" ? '<span class="ic ok">✓</span>'
@@ -1623,9 +1623,11 @@ var WIZ=[
     h+=chk(ST.i2sOk?"ok":"no","I2S läuft",
         ST.i2sOk?"Der ESP32 sendet Audiodaten an GPIO 22":"Der Treiber ist nicht gestartet");
     h+=chk(ST.busy?"ok":"","Gibt gerade aus", ST.busy?("läuft: "+esc(ST.playing||"")):"still");
-    h+="<p class=\"note\">Sagt <b>Gibt gerade aus</b> beim Drücken kurz <i>läuft</i>, "+
-       "dann arbeitet die Box richtig und der Fehler sitzt hinter GPIO 22: Verstärker, "+
-       "Verkabelung oder Lautsprecher.</p>";
+    h+=chk(ST.i2sBytes>0?"ok":"no","Samples ausgegeben",
+        (ST.i2sBytes||0).toLocaleString()+" Bytes seit dem Start");
+    h+="<p class=\"note\">Steigt <b>Samples ausgegeben</b> beim Drücken um rund "+
+       "130.000 Bytes je Sekunde Ton, dann verlassen die Daten den Chip wirklich "+
+       "und der Fehler sitzt sicher hinter GPIO 22.</p>";
     h+='<div class="ask"><button class="btn" onclick="wizTone()">Prüfton abspielen</button>'+
        '<button class="btn sec" onclick="wizTone(&quot;lang&quot;)">Langer Ton, 8 s</button>'+
        '<button class="btn sec" onclick="wizTone(&quot;leise&quot;)">Leiser</button></div>';
@@ -1878,7 +1880,10 @@ function wizLive(){
   /* Die Anzeige "Gibt gerade aus" ist der Ersatz fuer ein Messgeraet. Sie
      muss den kurzen Prueftton auch wirklich zeigen, also bei jeder Aenderung
      neu zeichnen. */
-  if(st.t==="Audio" && !!ST.busy !== wizWasBusy){ wizWasBusy=!!ST.busy; wizRender(); return; }
+  if(st.t==="Audio" && (!!ST.busy !== wizWasBusy || (ST.i2sBytes||0) !== wizLastBytes)){
+    wizWasBusy=!!ST.busy; wizLastBytes=ST.i2sBytes||0;
+    wizRender(); return;
+  }
 
   if($("wizDot")){
     $("wizDot").classList.toggle("on",ST.presence);

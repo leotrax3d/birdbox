@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.7</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.8</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -63,6 +63,16 @@
   <h1>Changelog</h1>
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
+
+  <h2 id="v158">1.5.8</h2>
+  <ul>
+    <li><b>Bytes actually written to I2S</b> are counted and shown in the wizard. The player
+        state proves nothing about the DMA; this number does. If it climbs while the tone
+        runs, the samples leave the chip and the fault is after GPIO 22.</li>
+    <li>Fixed: a test tone did not set the session start, so with a maximum play duration
+        set it was cut off immediately.</li>
+    <li><i>Prueftton</i> in Home Assistant is <i>Test tone</i>.</li>
+  </ul>
 
   <h2 id="v157">1.5.7</h2>
   <ul>

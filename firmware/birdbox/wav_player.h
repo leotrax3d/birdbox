@@ -43,6 +43,8 @@ public:
   uint8_t volume() const { return _volume; }
 
   uint32_t sampleRate() const { return _rate; }
+  uint32_t bytesWritten() const { return _written; }
+  uint32_t lastWrite()   const { return _lastWrite; }
   uint8_t  channels()   const { return _channels; }
   uint8_t  bitsPerSample() const { return _bits; }
   uint32_t positionMs() const;
@@ -70,6 +72,12 @@ private:
 
   // Ausgabepuffer (16 Bit stereo, verschachtelt)
   uint8_t  _out[OUT_BYTES];
+
+  // Zaehlt, was tatsaechlich im DMA gelandet ist. Der einzige Beweis von
+  // aussen, dass wirklich Samples den Chip verlassen - der Zustand des
+  // Players allein sagt darueber nichts.
+  uint32_t _written  = 0;
+  uint32_t _lastWrite = 0;
   size_t   _outLen = 0;        // gefuellte Bytes
   size_t   _outPos = 0;        // davon schon an I2S uebergeben
 

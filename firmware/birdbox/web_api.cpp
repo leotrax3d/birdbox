@@ -256,6 +256,7 @@ static String statusJson() {
   o += ",\"playing\":\"" + jsonEscape(playerCurrent()) + "\"";
   o += ",\"busy\":"      + String(playerIsBusy() ? "true" : "false");
   o += ",\"i2sOk\":"     + String(playerAudioOk() ? "true" : "false");
+  o += ",\"i2sBytes\":"  + String(playerBytesWritten());
   o += ",\"vol\":"       + String(playerVolume());
   o += ",\"enabled\":"   + String(gCfg.enabled ? "true" : "false");
   // Einmal ermitteln statt viermal - jeder Aufruf geht ueber getLocalTime().

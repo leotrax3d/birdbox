@@ -272,6 +272,8 @@ void WavPlayer::loop() {
 
     size_t todo    = _outLen - _outPos;
     size_t written = _i2s.write((const uint8_t *)(_out + _outPos), todo);
+    _written   += written;
+    _lastWrite  = (uint32_t)written;
     _outPos += written;
 
     if (written < todo) break;                 // DMA-Puffer voll, spaeter weiter

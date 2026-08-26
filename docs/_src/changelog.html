@@ -5,6 +5,16 @@
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
 
+  <h2 id="v158">1.5.8</h2>
+  <ul>
+    <li><b>Bytes actually written to I2S</b> are counted and shown in the wizard. The player
+        state proves nothing about the DMA; this number does. If it climbs while the tone
+        runs, the samples leave the chip and the fault is after GPIO 22.</li>
+    <li>Fixed: a test tone did not set the session start, so with a maximum play duration
+        set it was cut off immediately.</li>
+    <li><i>Prueftton</i> in Home Assistant is <i>Test tone</i>.</li>
+  </ul>
+
   <h2 id="v157">1.5.7</h2>
   <ul>
     <li><b>The test tone answers.</b> It used to be queued silently, so the button looked

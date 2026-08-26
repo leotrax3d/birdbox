@@ -78,3 +78,4 @@ void         logClear();
 
 // Ist die I2S-Ausgabe beim Start hochgekommen?
 bool         playerAudioOk();
+uint32_t     playerBytesWritten();   // Bytes, die wirklich ins I2S gingen

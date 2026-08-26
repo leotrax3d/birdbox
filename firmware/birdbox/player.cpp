@@ -441,8 +441,11 @@ static void serviceRequests() {
       wav.setVolume(v);
       gCurVol     = v;
       gTargetVol  = v;
-      gCurrent    = "Prueftton";
+      gCurrent    = "Test tone";
       gPlayStart  = millis();
+      // Ohne das steht gSessionStart noch auf einem alten Wert, und mit
+      // gesetzter Hoechstdauer wuerde der Ton sofort wieder abgebrochen.
+      gSessionStart = millis();
       gState      = PS_PLAYING;          // kein Fade - der Ton blendet selbst
       logEvent("Test tone %d Hz", gReqToneFreq);
     } else {
@@ -567,3 +570,4 @@ void sdServeFromLoop() {}
 
 // Vom Einrichtungsassistenten benutzt.
 bool playerAudioOk() { return gAudioOk; }
+uint32_t playerBytesWritten() { return wav.bytesWritten(); }
