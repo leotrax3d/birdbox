@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.4</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.5</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -63,6 +63,19 @@
   <h1>Changelog</h1>
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
+
+  <h2 id="v155">1.5.5</h2>
+  <ul>
+    <li><b>The update progress bar actually moves now.</b> 1.5.4 fixed the firmware half,
+        but the dashboard stopped redrawing the dialog the moment Install was pressed.</li>
+    <li>Fixed: after installing, the dialog stayed on <i>Installing</i> with no close button
+        instead of waiting for the box and reporting the running version.</li>
+    <li>Fixed: the Install button ran another GitHub check instead of installing, whenever
+        the dialog had shown any other state first.</li>
+    <li>Fixed: a manual upload running when a self-update started left the SD card locked,
+        silencing the box until the next restart.</li>
+    <li>The reboot screen waits for the new version number, not just for any answer.</li>
+  </ul>
 
   <h2 id="v154">1.5.4</h2>
   <ul>

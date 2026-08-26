@@ -960,7 +960,17 @@ function buildGates(){
 /* ---------- Update ----------
    Zustaende der Firmware: 0 nichts, 1 sucht, 2 verfuegbar, 3 laedt,
    4 fertig, 5 fehlgeschlagen, 6 aktuell. */
-var updInfo = {}, updDlgOpen = false, updRebooting = false;
+/* Zwei getrennte Zustaende: updInstalling laeuft, solange geschrieben wird -
+   in dieser Zeit soll der Dialog bei jedem Poll neu zeichnen, sonst bewegt
+   sich der Balken nicht. updRebooting gilt erst danach, wenn die Box weg ist
+   und updWaitForReboot die Anzeige uebernimmt. */
+var updInfo = {}, updDlgOpen = false, updInstalling = false, updRebooting = false;
+
+/* Version, die gerade geschrieben wird, und die Zahl der Abfragen in Folge,
+   die ins Leere liefen. Beides braucht der Wartebildschirm: er darf erst
+   anspringen, wenn die Box wirklich weg ist, und er darf erst Erfolg melden,
+   wenn tatsaechlich die neue Version antwortet. */
+var updTargetVer = "", updPollFails = 0;
 
 function fmtSize(b){
   if(!b) return "–";
@@ -1008,6 +1018,10 @@ function updDlgOpenNow(){
 }
 function updDlgClose(){
   updDlgOpen=false;
+  /* Schliessen ist nur erreichbar, wenn nichts mehr laeuft - der Zweig fuer
+     die Installation blendet den Knopf aus. Bleiben die Marken stehen, zeigt
+     der Dialog beim naechsten Oeffnen fuer immer "wird installiert". */
+  updInstalling=false; updRebooting=false;
   $("updDlg").classList.remove("on");
 }
 
@@ -1016,7 +1030,7 @@ function updDlgRender(){
   $("updSub").textContent=j.repo||"";
   var go=$("updGo");
 
-  if(st===3||updRebooting){
+  if(st===3||updInstalling||updRebooting){
     $("updTitle").textContent=t("Wird installiert");
     h ="<p>"+t("Nicht ausschalten. Die Box startet danach von selbst neu.")+"</p>";
     h+="<div class=\"prog\" style=\"display:block\"><i style=\"width:"+(ST.updPct||0)+"%\"></i></div>";
@@ -1033,6 +1047,11 @@ function updDlgRender(){
     h+="</div>";
     h+=updNotesHtml(j.notes);
     h+="<p class=\"note\">"+t("Verschlüsselt geladen, aber das Zertifikat wird nicht geprüft. Nur im eigenen Netz installieren.")+"</p>";
+    /* Die anderen Zweige haengen ihre eigene Funktion an den Knopf. Hier muss
+       der Installieren-Handler wieder zurueckgesetzt werden, sonst startet er
+       nach einer vorherigen Suche nur eine weitere Suche. */
+    go.onclick=updDlgInstall;
+    go.disabled=false;
     go.style.display=""; go.textContent=t("Installieren");
     $("updClose").style.display="";
   }else if(st===4){
@@ -1075,9 +1094,11 @@ function updRecheck(){
 function updDlgInstall(){
   var go=$("updGo");
   go.disabled=true;
-  updRebooting=true;
+  updInstalling=true;
+  updTargetVer=updInfo.latest||"";
+  updPollFails=0;
   post("/api/update/install",null,null).then(function(){ updDlgRender(); })
-    .catch(function(){ updRebooting=false; go.disabled=false; });
+    .catch(function(){ updInstalling=false; go.disabled=false; });
 }
 
 /* Die Box startet nach dem Schreiben neu und ist etwa zehn Sekunden weg.
@@ -1088,21 +1109,32 @@ function updWaitForReboot(){
   $("updTitle").textContent=t("Startet neu");
   $("updBody").innerHTML="<p>"+t("Warte, bis die Box wieder antwortet…")+"</p>"+
     "<div class=\"prog\" style=\"display:block\"><i style=\"width:100%\"></i></div>";
+
+  function aufgeben(){
+    updInstalling=false; updRebooting=false;
+    $("updBody").innerHTML="<p class=\"note\">"+
+      t("Die Box meldet sich nicht zurück. Strom aus und wieder an, dann Seite neu laden.")+"</p>";
+    $("updClose").style.display="";
+  }
+
   (function again(){
     tries++;
     fetch("/api/config",{cache:"no-store"}).then(function(r){return r.json()}).then(function(c){
-      updRebooting=false;
+      /* Eine Antwort allein beweist nichts - waehrend des Schreibens laeuft
+         die alte Firmware weiter und wuerde hier faelschlich als Erfolg
+         durchgehen. Erst die neue Versionsnummer zaehlt. */
+      if(updTargetVer && c.fw !== updTargetVer){
+        if(tries>40) return aufgeben();
+        setTimeout(again,1500);
+        return;
+      }
+      updInstalling=false; updRebooting=false;
       $("updTitle").textContent=t("Fertig");
       $("updBody").innerHTML="<p>"+t("Version")+" <b>"+esc(c.fw)+"</b> "+t("läuft.")+"</p>";
       $("updClose").style.display="";
       setTimeout(function(){ location.reload(); }, 2500);
     }).catch(function(){
-      if(tries>40){
-        $("updBody").innerHTML="<p class=\"note\">"+
-          t("Die Box meldet sich nicht zurück. Strom aus und wieder an, dann Seite neu laden.")+"</p>";
-        $("updClose").style.display="";
-        return;
-      }
+      if(tries>40) return aufgeben();
       setTimeout(again,1500);
     });
   })();
@@ -1217,6 +1249,7 @@ function pollStatus(){
   return fetch("/api/status", ctl?{signal:ctl.signal}:undefined)
     .then(function(r){return r.json()}).then(function(s){
     ST=s;
+    updPollFails=0;
     $("hNet").textContent=s.net;
     $("hIp").textContent =s.ip;
 
@@ -1294,6 +1327,18 @@ function pollStatus(){
     return s;
   }).catch(function(){
     $("hNet").textContent="keine Verbindung";
+    /* Zwischen UPD_DONE und dem Neustart liegen 600 ms - bei zwei Sekunden
+       Abfragetakt wird der Zustand oft gar nicht gesehen. Bricht die
+       Verbindung waehrend einer Installation ab, ist die Box weg, und der
+       Wartebildschirm ist die richtige Antwort.
+
+       Erst nach drei Fehlversuchen. Waehrend geschrieben wird, ist der
+       Webserver zeitweise nicht erreichbar - ein einzelner Aussetzer ist
+       normal und bedeutet nicht, dass die Box neu startet. */
+    updPollFails++;
+    if(updDlgOpen && updInstalling && !updRebooting && updPollFails >= 3){
+      updRebooting=true; updWaitForReboot();
+    }
     done();
   });
 }

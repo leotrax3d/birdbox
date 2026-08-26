@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.5
+
+- **The update progress bar actually moves now.** 1.5.4 fixed the firmware half, but the
+  dashboard set a rebooting flag the moment Install was pressed and gated every redraw on
+  it, so the dialog was drawn once at 0 % and never again. The flag is split in two:
+  installing, which keeps redrawing, and rebooting, which hands the dialog to the wait
+  screen.
+- Fixed: after installing, the wait screen never started for a user-initiated update. The
+  dialog stayed on *Installing* with the close button hidden until the page was reloaded.
+- Fixed: the Install button kept the handler assigned by the check-again branches, so after
+  the dialog had shown any other state it ran a GitHub check instead of installing.
+- Fixed: a browser upload already in flight when a self-update started had its SD-hold flag
+  cleared without releasing the card, which silenced playback until the next restart. The
+  guard now refuses only the first callback and lets a running upload unwind normally.
+- The reboot screen waits for the new version number rather than any answer, and only
+  starts after three failed polls in a row. A single dropped poll mid-download used to be
+  reported as a successful update, naming the old version.
+
+
 ## 1.5.4
 
 - **Fixed: the update progress bar stayed at zero.** `doInstall()` blocked `loop()` for the

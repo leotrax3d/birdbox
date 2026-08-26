@@ -462,6 +462,13 @@ static bool   upHoldsSd = false;
 static void handleUploadData() {
   HTTPUpload &up = server.upload();
 
+  // Siehe handleOtaData: hier folgen SD-Schreibzugriffe, und nur der erste
+  // Rueckruf darf abgelehnt werden.
+  if (up.status == UPLOAD_FILE_START && updateStatus() == UPD_DOWNLOADING) {
+    upOk = false; upError = "Update in progress"; upHoldsSd = false;
+    return;
+  }
+
   if (up.status == UPLOAD_FILE_START) {
     upOk = false; upError = ""; upHoldsSd = false;
 
@@ -530,6 +537,13 @@ static int    restoreCount = 0;
 static void handleRestoreData() {
   HTTPUpload &up = server.upload();
 
+  // Siehe handleOtaData: settingsImport() schreibt NVS, das darf nicht
+  // parallel zu Update.write() laufen.
+  if (updateStatus() == UPD_DOWNLOADING) {
+    restoreOk = false; restoreCount = 0; restoreBuf = "";
+    return;
+  }
+
   if (up.status == UPLOAD_FILE_START) {
     restoreBuf   = "";
     restoreOk    = false;
@@ -562,6 +576,20 @@ static bool   otaHoldsSd = false;
 
 static void handleOtaData() {
   HTTPUpload &up = server.upload();
+
+  /* Die eigentliche Arbeit steckt hier, nicht im Abschluss-Lambda: dieser
+     Rueckruf laeuft schon waehrend der Body ankommt. Eine Sperre neben
+     needAuth() kaeme zu spaet. Ein zweites Update.begin() auf die laufende
+     Sitzung wuerde das Abbild zerstoeren.
+
+     Nur beim ersten Rueckruf ablehnen. Ein bereits laufender Upload haelt
+     die SD-Karte und muss durch seine eigenen Zweige laufen, damit
+     sdRelease() ueberhaupt noch ausgefuehrt wird - ein Abbruch mitten in
+     der Uebertragung wuerde die Karte dauerhaft gesperrt lassen. */
+  if (up.status == UPLOAD_FILE_START && updateStatus() == UPD_DOWNLOADING) {
+    otaOk = false; otaError = "Update in progress"; otaHoldsSd = false;
+    return;
+  }
 
   if (up.status == UPLOAD_FILE_START) {
     otaOk = false; otaError = ""; otaHoldsSd = false;
@@ -1048,7 +1076,7 @@ void webPump() {
 }
 
 void webLoop() {
-  server.handleClient();
+  webPump();
 
   if (gRebootRequest && millis() >= gRebootAt) {
     if (gFactoryRequest) settingsFactoryReset();
