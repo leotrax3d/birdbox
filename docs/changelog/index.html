@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.3</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.4</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -63,6 +63,15 @@
   <h1>Changelog</h1>
   <p class="lede">Release history. Same content as <code>CHANGELOG.md</code> in the
      repository.</p>
+
+  <h2 id="v154">1.5.4</h2>
+  <ul>
+    <li><b>Fixed: the update progress bar stayed at zero.</b> The download blocked
+        <code>loop()</code>, and the web server runs in the same task, so the dashboard got
+        no answer at all until the box restarted. The server is serviced during the download
+        now. Changing anything is refused with 503 while the flash is being written.</li>
+    <li>The dialog shows the percentage as a number next to the bar.</li>
+  </ul>
 
   <h2 id="v153">1.5.3</h2>
   <ul>

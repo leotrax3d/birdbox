@@ -1020,7 +1020,7 @@ function updDlgRender(){
     $("updTitle").textContent=t("Wird installiert");
     h ="<p>"+t("Nicht ausschalten. Die Box startet danach von selbst neu.")+"</p>";
     h+="<div class=\"prog\" style=\"display:block\"><i style=\"width:"+(ST.updPct||0)+"%\"></i></div>";
-    h+="<p class=\"note\">"+esc(ST.updMsg||"")+"</p>";
+    h+="<p class=\"note\">"+(ST.updPct||0)+" % · "+esc(ST.updMsg||"")+"</p>";
     go.style.display="none";
     $("updClose").style.display="none";
   }else if(st===2){

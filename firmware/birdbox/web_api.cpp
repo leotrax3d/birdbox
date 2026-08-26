@@ -54,6 +54,19 @@ bool radarCalibBegin(uint8_t seconds);
 // Hilfen
 // ==========================================================================
 
+static void sendText(int code, const String &body);   // weiter unten definiert
+
+/* Waehrend das Update in die Flash-Partition geschrieben wird, laeuft der
+   Webserver weiter, damit der Dialog den Fortschritt zeigen kann. Aendern
+   darf in dieser Zeit aber nichts - eine gleichzeitige Schreiboperation auf
+   NVS oder SD waehrend Update.write() ist nicht abgesichert. Lesende
+   Abfragen bleiben erlaubt. */
+static bool updateLocked() {
+  if (updateStatus() != UPD_DOWNLOADING) return false;
+  sendText(503, "Update in progress");
+  return true;
+}
+
 static bool needAuth() {
   if (!gCfg.webUser[0]) return false;
   if (server.authenticate(gCfg.webUser, gCfg.webPass)) return false;
@@ -627,6 +640,7 @@ void webBegin() {
 
   server.on("/api/config", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     applyConfig();
     sendJson(200, configJson());
   });
@@ -634,6 +648,7 @@ void webBegin() {
   // ---------- Wiedergabe ----------
   server.on("/api/play", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (soundsEnabledCount() == 0) { sendText(409, "keine aktiven Sounds vorhanden"); return; }
     playerRequestRandom(gCfg.volume);
     sendText(200, "ok");
@@ -641,6 +656,7 @@ void webBegin() {
 
   server.on("/api/stop", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     playerRequestStop();
     sendText(200, "ok");
   });
@@ -654,12 +670,14 @@ void webBegin() {
 
   server.on("/api/sounds/rescan", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     sdAcquire(); soundsScan(); sdRelease();
     sendJson(200, soundsJson());
   });
 
   server.on("/api/sound/enable", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String p = param("path");
     if (!p.length()) { sendText(400, "path fehlt"); return; }
     soundsSetEnabled(p, paramB("on", true));
@@ -669,6 +687,7 @@ void webBegin() {
 
   server.on("/api/sound/play", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String p = param("path");
     if (soundIndexByPath(p) < 0) { sendText(404, "unbekannte Datei"); return; }
     playerRequestPlay(p, gCfg.volume);
@@ -677,6 +696,7 @@ void webBegin() {
 
   server.on("/api/sound/delete", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String p = param("path");
     if (soundIndexByPath(p) < 0) { sendText(404, "unbekannte Datei"); return; }
     sdAcquire();
@@ -688,6 +708,7 @@ void webBegin() {
 
   server.on("/api/sound/rename", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String p = param("path"), n = param("name");
     n.replace(" ", "_");
     if (soundIndexByPath(p) < 0) { sendText(404, "unbekannte Datei"); return; }
@@ -719,6 +740,7 @@ void webBegin() {
   // ---------- Sound-Sets ----------
   server.on("/api/set", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String name = param("name");
 
     if (!name.length()) {                      // leer = Wurzelverzeichnis
@@ -744,6 +766,7 @@ void webBegin() {
 
   server.on("/api/test/tone", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     uint16_t f  = (uint16_t)constrain(paramL("freq", 880), 50, 8000);
     uint16_t ms = (uint16_t)constrain(paramL("ms", 1500), 100, 8000);
     int      v  = (int)constrain(paramL("vol", gCfg.volume), 1, 21);
@@ -753,6 +776,7 @@ void webBegin() {
 
   server.on("/api/test/led", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     for (int i = 0; i < 6; i++) {
       digitalWrite(STATUS_LED, HIGH); delay(120);
       digitalWrite(STATUS_LED, LOW);  delay(120);
@@ -762,6 +786,7 @@ void webBegin() {
 
   server.on("/api/setup/done", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     gCfg.setupDone = paramB("done", true);
     settingsSave();
     logEvent(gCfg.setupDone ? "Einrichtung abgeschlossen" : "Einrichtung zurueckgesetzt");
@@ -786,6 +811,7 @@ void webBegin() {
   // ---------- Sensor ----------
   server.on("/api/radar/read", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     if (!gRadar.readConfiguration()) { sendText(504, "Sensor antwortet nicht"); return; }
 
@@ -803,6 +829,7 @@ void webBegin() {
 
   server.on("/api/radar/write", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
 
     gCfg.maxMovingGate = clamp8(paramL("maxMovingGate", gCfg.maxMovingGate), 2, 8);
@@ -843,6 +870,7 @@ void webBegin() {
   // ---------- Auto-Update ----------
   server.on("/api/update/check", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     updateRequestCheck();
     sendText(200, "ok");
   });
@@ -867,6 +895,7 @@ void webBegin() {
 
   server.on("/api/update/install", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (updateStatus() != UPD_AVAILABLE) { sendText(409, "No newer version ready"); return; }
     updateRequestInstall();
     sendText(200, "ok");
@@ -874,6 +903,7 @@ void webBegin() {
 
   server.on("/api/radar/calib", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     uint8_t secs = clamp8(paramL("seconds", 10), 5, 60);
     if (!radarCalibBegin(secs)) { sendText(504, gCalibMsg); return; }
@@ -882,6 +912,7 @@ void webBegin() {
 
   server.on("/api/radar/eng", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     if (!gCfg.radarUart) { sendText(409, "UART is off"); return; }
     bool ok = gRadar.setEngineeringMode(paramB("on", false));
     sendText(ok ? 200 : 504, ok ? "ok" : "Sensor antwortet nicht");
@@ -889,12 +920,14 @@ void webBegin() {
 
   server.on("/api/radar/restart", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     bool ok = gRadar.requestRestart();
     sendText(ok ? 200 : 504, ok ? "ok" : "Sensor antwortet nicht");
   });
 
   server.on("/api/radar/factory", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     bool ok = gRadar.requestFactoryReset();
     if (ok) { gRadar.requestRestart(); logEvent("Sensor reset to factory defaults"); }
     sendText(ok ? 200 : 504, ok ? "ok" : "Sensor antwortet nicht");
@@ -913,6 +946,7 @@ void webBegin() {
 
   server.on("/api/wifi/connect", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     String ssid = param("ssid"), pass = param("pass");
     if (!ssid.length()) { sendText(400, "ssid fehlt"); return; }
 
@@ -930,6 +964,7 @@ void webBegin() {
 
   server.on("/api/wifi/ap", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     netForceAp();
     sendText(200, "ok");
   });
@@ -942,12 +977,14 @@ void webBegin() {
 
   server.on("/api/log/clear", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     logClear();
     sendText(200, "ok");
   });
 
   server.on("/api/stats/reset", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     statsReset();
     sendText(200, "ok");
   });
@@ -955,6 +992,7 @@ void webBegin() {
   // ---------- System ----------
   server.on("/api/reboot", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     sendText(200, "ok");
     gRebootRequest = true;
     gRebootAt      = millis() + 600;
@@ -962,6 +1000,7 @@ void webBegin() {
 
   server.on("/api/factory", HTTP_POST, []() {
     if (needAuth()) return;
+    if (updateLocked()) return;
     sendText(200, "ok");
     gFactoryRequest = true;
     gRebootRequest  = true;
@@ -1000,6 +1039,12 @@ void webBegin() {
 
   server.begin();
   logEvent("Web server running on port 80");
+}
+
+/* Nur die HTTP-Bearbeitung, ohne Neustart-Logik. Wird waehrend eines
+   Firmware-Downloads aufgerufen, damit die Statusabfrage weiterlaeuft. */
+void webPump() {
+  server.handleClient();
 }
 
 void webLoop() {

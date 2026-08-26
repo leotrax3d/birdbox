@@ -2,6 +2,7 @@
 #include "config.h"
 #include "player.h"
 #include "netmgr.h"
+#include "web_api.h"
 
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -280,10 +281,15 @@ static void doInstall() {
   WiFiClient *stream = http.getStreamPtr();
   uint8_t buf[1024];
   int geschrieben = 0;
+  unsigned long letzterPump = 0;
 
   while (http.connected() && geschrieben < total) {
     size_t da = stream->available();
-    if (!da) { delay(2); continue; }
+    if (!da) {
+      if (millis() - letzterPump > 50) { letzterPump = millis(); webPump(); }
+      delay(2);
+      continue;
+    }
 
     int n = stream->readBytes(buf, da > sizeof(buf) ? sizeof(buf) : da);
     if (n <= 0) break;
@@ -295,6 +301,13 @@ static void doInstall() {
     }
     geschrieben += n;
     gProgress = (uint8_t)((long)geschrieben * 100 / total);
+
+    /* Der Download blockiert loop() fuer etwa fuenfzehn Sekunden, und der
+       Webserver laeuft in derselben Task. Ohne diesen Aufruf bekaeme das
+       Dashboard in der ganzen Zeit keine Antwort - der Fortschrittsbalken
+       stuende auf null, bis die Box neu startet. Alle 50 ms reicht, bei
+       jedem Kilobyte waere es reine Verschwendung. */
+    if (millis() - letzterPump > 50) { letzterPump = millis(); webPump(); }
   }
   http.end();
 

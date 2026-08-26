@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.4
+
+- **Fixed: the update progress bar stayed at zero.** `doInstall()` blocked `loop()` for the
+  whole download and the web server runs in the same task, so the dashboard got no answer
+  until the box restarted. The bar could never move. The server is serviced every 50 ms
+  during the download now, and every mutating request is refused with 503 while the flash
+  is being written, since a concurrent NVS or SD write during `Update.write()` is not safe.
+- The update dialog shows the percentage as a number next to the bar.
+
+
 ## 1.5.3
 
 - **Fixed: the climate sensor did nothing when switched on in the dashboard.** `begin()`
