@@ -253,6 +253,78 @@ static void checkFactoryButton() {
 // setup
 // ==========================================================================
 
+
+// ==========================================================================
+// SD-Karte einbinden
+// ==========================================================================
+//
+// SD.begin() liefert nur ja oder nein, und das hilft beim Suchen nicht
+// weiter. Deshalb hier zwei Ergaenzungen:
+//
+// 1. Mehrere Taktfrequenzen. Steckbruecken auf einem Steckbrett vertragen
+//    die vier Megahertz der Voreinstellung haeufig nicht. Fuer WAV-Dateien
+//    reicht auch 400 kHz bequem - eine Stereo-Sekunde bei 22 kHz sind
+//    88 kByte, das ist ein Fuenftel der langsamsten Stufe.
+//
+// 2. Ein roher CMD0 ueber SPI, wenn alles scheitert. Antwortet die Karte
+//    darauf, sind Verkabelung und Spannung in Ordnung und das Problem liegt
+//    im Dateisystem. Antwortet sie nicht, ist es die Verkabelung. Genau
+//    diese Unterscheidung spart die halbe Fehlersuche.
+
+char gSdMsg[96] = "not tried yet";
+
+// GO_IDLE_STATE. Rueckgabe 0x01 heisst: Karte da und im Leerlauf.
+// 0xFF heisst: keine Antwort.
+static uint8_t sdProbeCmd0() {
+  pinMode(SD_CS, OUTPUT);
+  SPI.beginTransaction(SPISettings(400000, MSBFIRST, SPI_MODE0));
+
+  // Mindestens 74 Takte bei hohem CS, damit die Karte aufwacht.
+  digitalWrite(SD_CS, HIGH);
+  for (int i = 0; i < 10; i++) SPI.transfer(0xFF);
+
+  digitalWrite(SD_CS, LOW);
+  static const uint8_t cmd0[6] = {0x40, 0, 0, 0, 0, 0x95};
+  for (int i = 0; i < 6; i++) SPI.transfer(cmd0[i]);
+
+  uint8_t r = 0xFF;
+  for (int i = 0; i < 16 && r == 0xFF; i++) r = SPI.transfer(0xFF);
+
+  digitalWrite(SD_CS, HIGH);
+  SPI.transfer(0xFF);
+  SPI.endTransaction();
+  return r;
+}
+
+bool sdMount() {
+  SD.end();
+  SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI);
+
+  static const uint32_t takte[] = {4000000, 1000000, 400000};
+  for (int i = 0; i < 3; i++) {
+    if (SD.begin(SD_CS, SPI, takte[i])) {
+      gSdOk = true;
+      snprintf(gSdMsg, sizeof(gSdMsg), "Card mounted, %lu MB, SPI %lu kHz",
+               (unsigned long)(SD.cardSize() >> 20),
+               (unsigned long)(takte[i] / 1000));
+      logEvent("SD card mounted at %lu kHz", (unsigned long)(takte[i] / 1000));
+      soundsScan();
+      if (soundsCount() == 0) logEvent("Warning: no audio files on the SD card");
+      return true;
+    }
+  }
+
+  gSdOk = false;
+  uint8_t r = sdProbeCmd0();
+  if (r == 0x01 || r == 0x00)
+    strlcpy(gSdMsg, "Card answers but has no readable filesystem. Format it as FAT32.",
+            sizeof(gSdMsg));
+  else
+    strlcpy(gSdMsg, "Card does not answer. Check CS on GPIO 5, GND, 3V3 and the plugs.",
+            sizeof(gSdMsg));
+  logEvent("ERROR: %s", gSdMsg);
+  return false;
+}
 void setup() {
   Serial.begin(115200);
   delay(300);
@@ -270,15 +342,8 @@ void setup() {
   randomSeed(esp_random());
 
   // ---------- SD-Karte ----------
-  SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI);
-  if (SD.begin(SD_CS)) {
-    gSdOk = true;
-    soundsScan();
-    if (soundsCount() == 0)
-      logEvent("Warning: no audio files on the SD card");
-  } else {
-    logEvent("ERROR: SD card not found (FAT32? CS on GPIO 5?)");
-  }
+  sdMount();
+
 
   // ---------- Audio ----------
   playerBegin();

@@ -22,7 +22,7 @@
   <button class="iconbtn" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
   </button>
-  <a class="brand" href="../">birdbox <span class="ver">1.5.5</span></a>
+  <a class="brand" href="../">birdbox <span class="ver">1.5.6</span></a>
   <nav>
     <a class="hide-sm" href="../guide/">Build guide</a>
     <a href="https://github.com/leotrax3d/birdbox">GitHub</a>
@@ -228,12 +228,12 @@
       <caption>microSD module<span>SPI, explicitly 3.3 V</span></caption>
       <thead><tr><th>Module</th><th>ESP32</th><th>Note</th></tr></thead>
       <tbody>
-        <tr><td><span class="swatch" style="background:var(--wire-33)"></span><code>VCC</code></td><td><code>3V3</code></td><td class="note"><b>not 5 V</b></td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-33)"></span><code>VCC</code> or <code>3V3</code></td><td><code>3V3</code></td><td class="note"><b>not 5 V</b>. A board labelled only <code>3V3</code> has no regulator and expects 3.3 V directly.</td></tr>
         <tr><td><span class="swatch" style="background:var(--wire-gnd)"></span><code>GND</code></td><td><code>GND</code></td><td class="note"></td></tr>
-        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MISO</code></td><td><code>GPIO 19</code></td><td class="note">card → ESP32</td></tr>
-        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MOSI</code></td><td><code>GPIO 23</code></td><td class="note">ESP32 → card</td></tr>
-        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>SCK</code></td><td><code>GPIO 18</code></td><td class="note">clock</td></tr>
-        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>CS</code></td><td><code>GPIO 5</code></td><td class="note">chip select</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MISO</code> or <code>DO</code></td><td><code>GPIO 19</code></td><td class="note">card → ESP32</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>MOSI</code>, <code>DI</code> or <code>CMD</code></td><td><code>GPIO 23</code></td><td class="note">ESP32 → card</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>SCK</code> or <code>CLK</code></td><td><code>GPIO 18</code></td><td class="note">clock, same signal under either name</td></tr>
+        <tr><td><span class="swatch" style="background:var(--wire-spi)"></span><code>CS</code>, <code>SS</code> or <code>DAT3</code></td><td><code>GPIO 5</code></td><td class="note">chip select</td></tr>
       </tbody>
     </table>
   </div>

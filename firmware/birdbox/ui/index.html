@@ -535,6 +535,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="row"><label>Firmware</label><b id="sysFw">–</b></div>
     <div class="row"><label>Freier Arbeitsspeicher</label><b id="sysHeap">–</b></div>
     <div class="row"><label>SD-Karte</label><b id="sysSd">–</b></div>
+    <div class="row" id="sdFixRow" hidden><label>Karte<span class="hint" id="sdMsg">–</span></label>
+      <button class="btn sec" onclick="sdRemount()">Neu einlesen</button></div>
     <div class="row"><label>Laufzeit</label><b id="sysUp">–</b></div>
     <div class="row"><label>Status-LED<span class="hint">Blinkt bei Präsenz</span></label>
       <span class="sw"><input type="checkbox" id="c_ledEnabled" data-cfg="ledEnabled"><span></span></span></div>
@@ -1314,6 +1316,9 @@ function pollStatus(){
     $("sysSd").textContent  =s.sdOk
       ?(s.sounds+" Sounds · "+fmtBytes(s.sdUsedKb*1024)+" / "+fmtBytes(s.sdSizeKb*1024))
       :"nicht gefunden";
+    /* Die Zeile mit dem Klartext und dem Knopf nur zeigen, wenn es klemmt. */
+    $("sdFixRow").hidden = !!s.sdOk;
+    if(!s.sdOk) $("sdMsg").textContent = s.sdMsg||"";
 
     $("engSw").checked=s.eng;
     if(s.eng&&s.gm){
@@ -1577,13 +1582,16 @@ var WIZ=[
               :"Keine Karte gefunden");
     if(s.sdOk) h+=chk(s.sdWrite?"ok":"no","Schreibtest", s.sdWriteMsg);
 
-    if(!s.sdOk)
+    if(!s.sdOk){
+      h+="<p class=\"note\">"+esc(ST.sdMsg||"")+"</p>";
+      h+='<div class="ask"><button class="btn" onclick="sdRemount()">Karte neu einlesen</button></div>';
       h+=fix("Karte wird nicht gefunden",
         "<ul><li>Ist sie als <b>FAT32</b> formatiert? exFAT geht nicht.</li>"+
         "<li>Karte höchstens 32 GB.</li>"+
         "<li>CS am <b>GPIO 5</b>, MISO 19, MOSI 23, SCK 18.</li>"+
         "<li>Das Modul braucht <b>3,3 V</b>, nicht 5 V.</li>"+
         "<li>Karte einmal herausnehmen und neu einsetzen.</li></ul>");
+    }
     else if(!s.sdWrite)
       h+=fix("Schreiben schlägt fehl",
         "Der Schreibschutz-Schieber an der Adapterkarte kann klemmen. "+
@@ -1894,8 +1902,16 @@ function wizBuildGateSel(){
 }
 function wizSetGate(){ /* Wert wird erst beim Schreiben uebernommen */ }
 
+/* Karte neu einbinden, ohne Neustart. Die Antwort ist der Klartext aus der
+   Firmware und sagt, ob die Karte ueberhaupt geantwortet hat. */
+function sdRemount(){
+  post("/api/sd/mount",null,null,function(txt){ toast(txt); wizRender(); })
+    .catch(function(){ setTimeout(wizRender,300); });
+}
+
 /* Schaltet den Klimasensor im Assistenten an oder aus. Die Firmware holt
    das begin() selbst nach, ein Neustart ist nicht noetig. */
+
 function wizDht(on){
   var fd=new FormData();
   fd.append("dhtEnabled", on?1:0);

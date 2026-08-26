@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.6
+
+- **SD card diagnosis.** `SD.begin()` returns yes or no, which is useless when the answer is
+  no. Mounting is now retried at 4 MHz, 1 MHz and 400 kHz, since breadboard jumpers often
+  fail at the default clock and 400 kHz is still five times what WAV playback needs. If all
+  three fail, a raw CMD0 over SPI decides the only question that matters: the card answers,
+  so power and wiring are fine and the filesystem is not, or the card is silent, so it is
+  the wiring. The verdict is shown in plain text instead of "not found".
+- **Read the card again**, in the wizard and under System. `SD.begin()` used to run only in
+  `setup()`, so every change to the wiring meant a restart, exactly when you want to try
+  things quickly.
+
+
 ## 1.5.5
 
 - **The update progress bar actually moves now.** 1.5.4 fixed the firmware half, but the

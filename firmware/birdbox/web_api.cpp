@@ -50,6 +50,10 @@ extern char    gCalibMsg[72];
 extern uint8_t gCalibLeft;
 bool radarCalibBegin(uint8_t seconds);
 
+// SD-Karte neu einbinden, Ergebnis im Klartext. Siehe birdbox.ino
+bool sdMount();
+extern char gSdMsg[96];
+
 // ==========================================================================
 // Hilfen
 // ==========================================================================
@@ -285,6 +289,7 @@ static String statusJson() {
     sdUsedKb = (uint32_t)(SD.usedBytes() / 1024ULL);
   }
   o += ",\"sdOk\":"     + String(sdSizeKb > 0 ? "true" : "false");
+  o += ",\"sdMsg\":\"" + jsonEscape(String(gSdMsg)) + "\"";
   o += ",\"sdSizeKb\":" + String(sdSizeKb);
   o += ",\"sdUsedKb\":" + String(sdUsedKb);
   o += "}";
@@ -701,6 +706,18 @@ void webBegin() {
     if (updateLocked()) return;
     sdAcquire(); soundsScan(); sdRelease();
     sendJson(200, soundsJson());
+  });
+
+  /* Karte neu einbinden, ohne die Box neu zu starten. SD.begin() lief bisher
+     nur in setup(), jede Aenderung an der Verkabelung verlangte also einen
+     Neustart - genau in dem Moment, in dem man schnell probieren will. */
+  server.on("/api/sd/mount", HTTP_POST, []() {
+    if (needAuth()) return;
+    if (updateLocked()) return;
+    sdAcquire();
+    bool ok = sdMount();
+    sdRelease();
+    sendText(ok ? 200 : 503, gSdMsg);
   });
 
   server.on("/api/sound/enable", HTTP_POST, []() {

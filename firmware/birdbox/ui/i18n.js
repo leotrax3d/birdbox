@@ -208,6 +208,11 @@ var EN = {
 "antwortet nicht":"not answering", "nicht angeschlossen":"not connected",
 "Erweiterte Einstellungen ein- und ausblenden":"Show or hide advanced settings",
 
+/* --- ergaenzt in 1.5.6: SD-Diagnose --- */
+"Karte neu einlesen":"Read the card again",
+"Neu einlesen":"Read again",
+"Karte":"Card",
+
 /* --- ergaenzt in 1.5.3: Assistenten-Schritt Klimasensor --- */
 "Klimasensor":"Climate sensor",
 "Optional: Temperatur und Luftfeuchte":"Optional: temperature and humidity",
