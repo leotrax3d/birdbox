@@ -7,7 +7,7 @@
 
   <h2 id="v156">1.5.6</h2>
   <ul>
-    <li><b>SD card diagnosis.</b> Mounting is retried at 4 MHz, 1 MHz and 400 kHz, since
+    <li><b>SD card diagnosis.</b> Mounting is retried at 4 MHz, 2 MHz and 1 MHz, since
         breadboard jumpers often fail at the default clock. If all three fail, a raw CMD0
         over SPI decides the question that matters: the card answers, so the wiring is fine
         and the filesystem is not, or the card is silent, so it is the wiring.</li>

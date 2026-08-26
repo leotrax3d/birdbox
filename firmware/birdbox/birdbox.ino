@@ -261,10 +261,11 @@ static void checkFactoryButton() {
 // SD.begin() liefert nur ja oder nein, und das hilft beim Suchen nicht
 // weiter. Deshalb hier zwei Ergaenzungen:
 //
-// 1. Mehrere Taktfrequenzen. Steckbruecken auf einem Steckbrett vertragen
-//    die vier Megahertz der Voreinstellung haeufig nicht. Fuer WAV-Dateien
-//    reicht auch 400 kHz bequem - eine Stereo-Sekunde bei 22 kHz sind
-//    88 kByte, das ist ein Fuenftel der langsamsten Stufe.
+// 1. Mehrere Taktfrequenzen, absteigend bis ein Megahertz. Steckbruecken auf
+//    einem Steckbrett vertragen die vier Megahertz der Voreinstellung
+//    haeufig nicht. Tiefer als ein Megahertz waere aber nur scheinbar ein
+//    Erfolg: 22 kHz Stereo sind 88 kByte je Sekunde, brutto liefert ein
+//    Megahertz rund 125 - darunter stottert die Wiedergabe.
 //
 // 2. Ein roher CMD0 ueber SPI, wenn alles scheitert. Antwortet die Karte
 //    darauf, sind Verkabelung und Spannung in Ordnung und das Problem liegt
@@ -300,7 +301,10 @@ bool sdMount() {
   SD.end();
   SPI.begin(SPI_SCK, SPI_MISO, SPI_MOSI);
 
-  static const uint32_t takte[] = {4000000, 1000000, 400000};
+  // Nicht beliebig langsam: 22 kHz Stereo sind 88 kByte je Sekunde, und ein
+  // MHz SPI liefert brutto nur rund 125. Ein Megahertz ist damit die unterste
+  // Stufe, bei der die Wiedergabe noch sicher durchlaeuft.
+  static const uint32_t takte[] = {4000000, 2000000, 1000000};
   for (int i = 0; i < 3; i++) {
     if (SD.begin(SD_CS, SPI, takte[i])) {
       gSdOk = true;
@@ -308,6 +312,9 @@ bool sdMount() {
                (unsigned long)(SD.cardSize() >> 20),
                (unsigned long)(takte[i] / 1000));
       logEvent("SD card mounted at %lu kHz", (unsigned long)(takte[i] / 1000));
+      if (i > 0)
+        logEvent("Warning: SD only works below 4 MHz. Shorten the wires, "
+                 "high sample rates may stutter");
       soundsScan();
       if (soundsCount() == 0) logEvent("Warning: no audio files on the SD card");
       return true;
