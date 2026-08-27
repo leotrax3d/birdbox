@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.9
+
+- **Pin test** in the wizard's audio step. It shuts I2S down and drives `BCLK`, `LRC` and
+  `DIN` one at a time to a fixed 3.3 V and 0 V, five seconds each, so a multimeter at the
+  amplifier module can prove the line is really driven. A running I2S signal averages to
+  roughly half the supply on a meter — and so does an input that is not connected at all,
+  which makes the obvious measurement worthless. I2S is restarted automatically when the
+  test ends.
+- Corrected wrong advice: the wizard claimed the `SD` pin of the MAX98357A "must stay open".
+  That only holds for boards carrying the 1 MΩ pull-up to Vin, such as Adafruit's. The chip
+  itself has a 100 kΩ pulldown, so a clone without that resistor sits at 0 V and is in
+  shutdown. The fix text now tells you to measure it: below 0.16 V means off.
+- Untested on real hardware.
+
+
 ## 1.5.8
 
 - **Bytes actually written to I2S** are counted and shown in the wizard's audio step. The

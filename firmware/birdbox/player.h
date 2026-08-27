@@ -79,3 +79,12 @@ void         logClear();
 // Ist die I2S-Ausgabe beim Start hochgekommen?
 bool         playerAudioOk();
 uint32_t     playerBytesWritten();   // Bytes, die wirklich ins I2S gingen
+
+// ---------------- Pin-Test ----------------
+// Legt BCLK, LRC und DIN nacheinander fest auf 3,3 V und 0 V, je 5 s, damit
+// sich die Leitungen mit einem Multimeter eindeutig pruefen lassen.
+bool         playerPinTestStart();
+void         playerPinTestStop();
+bool         playerPinTestActive();
+const char  *playerPinTestMsg();
+uint8_t      playerPinTestStep();

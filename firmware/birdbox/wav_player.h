@@ -24,6 +24,10 @@ class WavPlayer {
 public:
   bool begin(int bclkPin, int lrcPin, int doutPin);
 
+  // I2S wieder abschalten und die Pins freigeben. Der Pin-Test braucht
+  // sie als normale Ausgaenge.
+  void end();
+
   // Datei oeffnen und Wiedergabe starten. false = Header unbrauchbar.
   bool open(fs::FS &fs, const char *path);
 

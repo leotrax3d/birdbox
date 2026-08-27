@@ -257,6 +257,7 @@ static String statusJson() {
   o += ",\"busy\":"      + String(playerIsBusy() ? "true" : "false");
   o += ",\"i2sOk\":"     + String(playerAudioOk() ? "true" : "false");
   o += ",\"i2sBytes\":"  + String(playerBytesWritten());
+  o += ",\"pinTest\":\""   + jsonEscape(playerPinTestMsg()) + "\"";
   o += ",\"vol\":"       + String(playerVolume());
   o += ",\"enabled\":"   + String(gCfg.enabled ? "true" : "false");
   // Einmal ermitteln statt viermal - jeder Aufruf geht ueber getLocalTime().
@@ -826,6 +827,19 @@ void webBegin() {
     int      v  = (int)constrain(paramL("vol", gCfg.volume), 1, 21);
     playerRequestTone(f, ms, v);
     sendText(200, String("Tone ") + f + " Hz, " + (int)(ms / 100) / 10.0 + " s, volume " + v + " of 21");
+  });
+
+  server.on("/api/test/pins", HTTP_POST, []() {
+    if (needAuth()) return;
+    if (updateLocked()) return;
+    playerPinTestStart();
+    sendText(200, "Pin test running, 30 s");
+  });
+
+  server.on("/api/test/pins/stop", HTTP_POST, []() {
+    if (needAuth()) return;
+    playerPinTestStop();
+    sendText(200, "Pin test stopped");
   });
 
   server.on("/api/test/led", HTTP_POST, []() {

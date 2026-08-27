@@ -23,6 +23,13 @@ bool WavPlayer::begin(int bclkPin, int lrcPin, int doutPin) {
   return true;
 }
 
+void WavPlayer::end() {
+  stop();
+  _i2s.end();
+  _ready   = false;
+  _written = _lastWrite = 0;
+}
+
 // ==========================================================================
 // Lautstaerke
 // ==========================================================================

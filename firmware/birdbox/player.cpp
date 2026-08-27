@@ -454,9 +454,16 @@ static void serviceRequests() {
   }
 }
 
+static void ptLoop();          // weiter unten definiert
+extern bool gPtActive;
+
 void playerLoop() {
   // Solange die SD beim Webserver liegt, laeuft kein Audio-Streaming.
   if (gSdGranted) return;
+
+  // Waehrend des Pin-Tests liegt I2S still, die Pins sind normale Ausgaenge.
+  ptLoop();
+  if (gPtActive) return;
 
   serviceRequests();
   wav.loop();
@@ -571,3 +578,69 @@ void sdServeFromLoop() {}
 // Vom Einrichtungsassistenten benutzt.
 bool playerAudioOk() { return gAudioOk; }
 uint32_t playerBytesWritten() { return wav.bytesWritten(); }
+
+// ==========================================================================
+// Pin-Test
+// ==========================================================================
+/* Schaltet I2S ab und legt BCLK, LRC und DIN nacheinander fest auf 3,3 V
+   und auf 0 V. Damit laesst sich mit einem Multimeter am Verstaerkermodul
+   beweisen, dass der ESP die Leitungen wirklich treibt - ein laufendes
+   I2S-Signal mittelt sich sonst auf halbe Betriebsspannung, und ein gar
+   nicht angeschlossener Eingang tut genau dasselbe. */
+
+static const uint8_t PT_PINS[3] = { I2S_BCLK, I2S_LRC, I2S_DOUT };
+static const char   *PT_NAMES[3] = { "BCLK", "LRC", "DIN" };
+static const uint32_t PT_STEP_MS = 5000;
+
+bool                 gPtActive = false;
+static uint8_t       gPtStep   = 0;         // 0..5, je Pin HIGH dann LOW
+static unsigned long gPtStart  = 0;
+static char          gPtMsg[48] = "";
+
+static void ptApply() {
+  uint8_t pin  = PT_PINS[gPtStep / 2];
+  bool    high = (gPtStep % 2) == 0;
+  for (int i = 0; i < 3; i++) {
+    pinMode(PT_PINS[i], OUTPUT);
+    digitalWrite(PT_PINS[i], LOW);
+  }
+  digitalWrite(pin, high ? HIGH : LOW);
+  snprintf(gPtMsg, sizeof(gPtMsg), "%s auf %s", PT_NAMES[gPtStep / 2],
+           high ? "3,3 V" : "0 V");
+}
+
+bool playerPinTestStart() {
+  if (gPtActive) return true;
+  playerStop(false);
+  wav.end();
+  gAudioOk  = false;
+  gPtActive = true;
+  gPtStep   = 0;
+  gPtStart  = millis();
+  ptApply();
+  logEvent("Pin test started");
+  return true;
+}
+
+static void ptFinish() {
+  gPtActive = false;
+  gPtMsg[0] = 0;
+  // I2S wieder hochfahren, sonst bleibt die Box bis zum Neustart stumm.
+  gAudioOk = wav.begin(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  logEvent(gAudioOk ? "Pin test finished, audio back on"
+                    : "Pin test finished, but I2S did not come back");
+}
+
+void playerPinTestStop() { if (gPtActive) ptFinish(); }
+
+static void ptLoop() {
+  if (!gPtActive) return;
+  if (millis() - gPtStart < PT_STEP_MS) return;
+  gPtStart = millis();
+  if (++gPtStep >= 6) { ptFinish(); return; }
+  ptApply();
+}
+
+bool        playerPinTestActive() { return gPtActive; }
+const char *playerPinTestMsg()    { return gPtMsg; }
+uint8_t     playerPinTestStep()   { return gPtStep; }

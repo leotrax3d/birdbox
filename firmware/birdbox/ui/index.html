@@ -1525,7 +1525,7 @@ function loadLog(){
    Einrichtungsassistent
    ========================================================== */
 var wizStep=0, wizOpenNow=false, SELF={}, wizAudioOk=null, wizSeen=false, wizEngWasOn=false;
-var wizDhtSeen=false, wizWasBusy=false, wizLastBytes=-1;
+var wizDhtSeen=false, wizWasBusy=false, wizLastBytes=-1, wizLastPin=null;
 
 function chk(state,title,detail){
   var ic = state==="ok" ? '<span class="ic ok">✓</span>'
@@ -1633,11 +1633,25 @@ var WIZ=[
        '<button class="btn sec" onclick="wizTone(&quot;leise&quot;)">Leiser</button></div>';
     h+='<div class="ask"><button class="btn sec" onclick="wizAudio(1)">Ich höre ihn</button>'+
        '<button class="btn sec" onclick="wizAudio(0)">Kein Ton</button></div>';
+    if(ST.pinTest)
+      h+=chk("ok","Pin-Test läuft: "+esc(ST.pinTest),
+          "Miss jetzt mit dem Multimeter am Verstärkermodul gegen GND");
+    h+='<div class="ask"><button class="btn sec" onclick="wizPinTest()">Pin-Test starten, 30 s</button>'+
+       (ST.pinTest?'<button class="btn sec" onclick="wizPinTestStop()">Abbrechen</button>':'')+'</div>';
+    h+="<p class=\"note\">Der Pin-Test schaltet I2S ab und legt <b>BCLK</b>, <b>LRC</b> und "+
+       "<b>DIN</b> nacheinander je 5 s fest auf 3,3 V und auf 0 V. Halte das Multimeter "+
+       "(Gleichspannung, schwarz an GND des Verstärkers) an den jeweiligen Modul-Pin: "+
+       "springt der Wert mit, ist die Leitung bewiesen. Ein laufendes I2S-Signal zeigt "+
+       "dagegen immer nur den Mittelwert – und ein <b>gar nicht angeschlossener</b> "+
+       "Eingang tut genau dasselbe.</p>";
     if(wizAudioOk===1) h+=chk("ok","Audio funktioniert","Verstärker und Lautsprecher sind in Ordnung");
     if(wizAudioOk===0)
       h+=fix("Kein Ton – die üblichen Ursachen, in dieser Reihenfolge",
-        "<ul><li>Der <b>SD-Pin des MAX98357A muss offen bleiben</b>. Auf GND ist das Modul stumm. "+
-        "Das ist mit Abstand der häufigste Fehler.</li>"+
+        "<ul><li><b>SD-Pin messen, nicht raten.</b> Multimeter auf Gleichspannung, schwarz an "+
+        "GND des Moduls, rot an <b>SD</b>: unter 0,16 V heißt <b>abgeschaltet</b> – dann fehlt "+
+        "dem Modul der Pull-up und du brauchst einen Draht von SD nach 3V3. Zwischen 0,16 und "+
+        "1,4 V ist der Verstärker an, dann liegt es nicht am SD-Pin. Auf GND gelegt ist das "+
+        "Modul immer stumm.</li>"+
         "<li>DIN → GPIO 22, BCLK → GPIO 26, LRC → GPIO 25. Vertauschte Leitungen geben keinen Ton.</li>"+
         "<li>Lautsprecher an <b>+</b> und <b>−</b> des Moduls, nicht an GND.</li>"+
         "<li>VIN des Moduls an 5 V, GND gemeinsam mit dem ESP32.</li>"+
@@ -1880,8 +1894,9 @@ function wizLive(){
   /* Die Anzeige "Gibt gerade aus" ist der Ersatz fuer ein Messgeraet. Sie
      muss den kurzen Prueftton auch wirklich zeigen, also bei jeder Aenderung
      neu zeichnen. */
-  if(st.t==="Audio" && (!!ST.busy !== wizWasBusy || (ST.i2sBytes||0) !== wizLastBytes)){
-    wizWasBusy=!!ST.busy; wizLastBytes=ST.i2sBytes||0;
+  if(st.t==="Audio" && (!!ST.busy !== wizWasBusy || (ST.i2sBytes||0) !== wizLastBytes ||
+                        (ST.pinTest||"") !== wizLastPin)){
+    wizWasBusy=!!ST.busy; wizLastBytes=ST.i2sBytes||0; wizLastPin=ST.pinTest||"";
     wizRender(); return;
   }
 
@@ -1974,6 +1989,8 @@ function wizTone(art){
   post("/api/test/tone",fd,null,function(txt){ toast(txt); });
 }
 function wizAudio(ok){ wizAudioOk=ok; wizRender(); }
+function wizPinTest(){ post("/api/test/pins",new FormData(),null,function(txt){ toast(txt); }); }
+function wizPinTestStop(){ post("/api/test/pins/stop",new FormData(),null,function(txt){ toast(txt); }); }
 
 /* ---------------- Start ---------------- */
 setAdvanced(advStore() === "1");
