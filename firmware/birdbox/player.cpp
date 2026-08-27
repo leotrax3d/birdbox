@@ -415,6 +415,8 @@ void playerRequestRandom(int targetVolume) {
 void playerRequestStop() { gReqStop = true; }
 
 static volatile bool     gReqTone     = false;
+static volatile bool     gReqPinTest  = false;
+static volatile bool     gReqPinStop  = false;
 static volatile uint16_t gReqToneFreq = 880;
 static volatile uint16_t gReqToneMs   = 1200;
 
@@ -609,8 +611,13 @@ static void ptApply() {
            high ? "3,3 V" : "0 V");
 }
 
-bool playerPinTestStart() {
-  if (gPtActive) return true;
+/* Aus der Webserver-Task aufrufen. Der Test fasst die Audio-Bibliothek an,
+   das darf nur die loop()-Task tun - sonst greifen zwei Tasks gleichzeitig
+   zu und der ESP stuerzt ab. */
+bool playerPinTestStart() { gReqPinTest = true; return true; }
+
+static void ptBegin() {
+  if (gPtActive) return;
   playerStop(false);
   wav.end();
   gAudioOk  = false;
@@ -619,7 +626,6 @@ bool playerPinTestStart() {
   gPtStart  = millis();
   ptApply();
   logEvent("Pin test started");
-  return true;
 }
 
 static void ptFinish() {
@@ -631,9 +637,11 @@ static void ptFinish() {
                     : "Pin test finished, but I2S did not come back");
 }
 
-void playerPinTestStop() { if (gPtActive) ptFinish(); }
+void playerPinTestStop() { gReqPinStop = true; }
 
 static void ptLoop() {
+  if (gReqPinStop) { gReqPinStop = gReqPinTest = false; if (gPtActive) ptFinish(); return; }
+  if (gReqPinTest) { gReqPinTest = false; ptBegin(); return; }
   if (!gPtActive) return;
   if (millis() - gPtStart < PT_STEP_MS) return;
   gPtStart = millis();

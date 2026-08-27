@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.10
+
+- Fixed: the pin test from 1.5.9 started straight from the web server task, where it called
+  `wav.end()` and `wav.begin()` while the loop task was streaming from the same object. Two
+  tasks in the audio library at once crashes the ESP32, and a crashed board answers nothing —
+  the dashboard showed `Failed to fetch`. Start and stop are queued now, like every other
+  player command.
+- Untested on real hardware.
+
+
 ## 1.5.9
 
 - **Pin test** in the wizard's audio step. It shuts I2S down and drives `BCLK`, `LRC` and
